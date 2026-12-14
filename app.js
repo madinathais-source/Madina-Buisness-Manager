@@ -120,7 +120,7 @@ function renderCompanyExportButtons(){const host=$('companyExportButtons');if(!h
  const rows=db.products.filter(p=>productBelongsToCompany(p,companyId));
  if(!rows.length){alert(c.name+'-এর তালিকায় কোনো পণ্য নেই।');return}
  const priceLabels=['Silver','Bronze','SS/Black','Powder Coated','Woodtech'];
- const headers=['List Name','Sl. No.','Die No.','Profile Name','Length','Category','Thickness',...priceLabels,'Stock','Unit'];
+ const headers=['List Name','Sl. No.','Die No.','Profile Name','Length','Category','Thickness',...priceLabels.map(label=>label==='SS/Black'?'S.S/Black':label),'Stock','Unit'];
  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
  const lines=[headers.map(q).join(',')];
  rows.forEach(p=>{
