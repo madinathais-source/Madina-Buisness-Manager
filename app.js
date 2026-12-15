@@ -142,10 +142,11 @@ function renderCompanyWorkspace(companyId){
   return i>=0&&Array.isArray(p.prices)&&p.prices[i]!=null?Number(p.prices[i]).toLocaleString('en-IN'):'—';
  };
  const groupHtml=groups.map(g=>{
-  const headers=['Sl. No.','Die No.','Profile Name','Length'].concat(g.labels).concat(['স্টক','সম্পাদনা']);
+  const headers=['Sl. No.','Die No.','Profile Name','Length'].concat(g.labels).concat(['বর্তমান স্টক','গোনা স্টক','স্টক মিলান','সম্পাদনা']);
   const rows=g.rows.map(p=>{
    const searchText=[productLabel(p),p.name,p.sku,p.barcode,p.variant,p.size,p.color,p.thickness,p.spec,p.category,p.family,p.catalogName,p.dieNo].filter(Boolean).join(' ').toLocaleLowerCase('bn-BD');
-   return '<tr data-company-search-text="'+esc(searchText)+'"><td>'+esc(p.sourceSerial??'')+'</td><td><b>'+esc(p.dieNo||p.variant||'')+'</b></td><td>'+esc(p.name||'')+'</td><td>'+esc(p.length||p.size||'')+'</td>'+g.labels.map(label=>'<td class="num">'+priceCell(p,label)+'</td>').join('')+'<td>'+Number(p.stock||0).toLocaleString('bn-BD')+' '+esc(p.unit||'')+'</td><td><button type="button" class="secondary" data-company-edit-product="'+p.id+'">সম্পাদনা</button></td></tr>';
+   const stock=Number(p.stock||0);
+   return '<tr data-company-search-text="'+esc(searchText)+'"><td>'+esc(p.sourceSerial??'')+'</td><td><b>'+esc(p.dieNo||p.variant||'')+'</b></td><td>'+esc(p.name||'')+'</td><td>'+esc(p.length||p.size||'')+'</td>'+g.labels.map(label=>'<td class="num">'+priceCell(p,label)+'</td>').join('')+'<td><b>'+stock.toLocaleString('bn-BD')+'</b> '+esc(p.unit||'')+'</td><td><input type="number" min="0" step="0.001" inputmode="decimal" style="width:105px" data-company-stock-count="'+p.id+'" value="'+stock+'"></td><td><button type="button" class="secondary" data-company-stock-reconcile="'+p.id+'">স্টক মিলান</button></td><td><button type="button" class="secondary" data-company-edit-product="'+p.id+'">পণ্য সম্পাদনা</button></td></tr>';
   }).join('');
   return '<section class="card pdf-price-section" data-pdf-page="'+esc(g.page)+'"><div class="row"><h3>'+esc(g.heading)+'</h3><span class="muted small">PDF পৃষ্ঠা: '+esc(g.page||'—')+'</span></div><div class="table-wrap"><table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div></section>';
  }).join('');
