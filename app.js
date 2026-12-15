@@ -100,17 +100,10 @@ function renderCompanyWorkspace(companyId){
   const thicknessKey=p=>String(p.thickness||'STD').trim()||'STD';
   const profileKey=p=>[p.catalogName||p.sourceBrand||'',p.sourceSection||p.spec||'',p.dieNo||p.variant||'',p.name||p.profileName||'',p.length||p.size||''].join('::');
   const profileMap=new Map();
-  products.forEach(p=>{
-   const key=profileKey(p);
-   if(!profileMap.has(key))profileMap.set(key,{key,items:[]});
-   profileMap.get(key).items.push(p);
-  });
+  products.forEach(p=>{const key=profileKey(p);if(!profileMap.has(key))profileMap.set(key,{key,items:[]});profileMap.get(key).items.push(p)});
   const profiles=[...profileMap.values()];
-  const thicknesses=[...new Set(products.map(thicknessKey))].sort((a,b)=>{
-   if(a==='STD')return 1;if(b==='STD')return -1;
-   const na=parseFloat(a.replace(/[^0-9.]/g,'')),nb=parseFloat(b.replace(/[^0-9.]/g,''));
-   return (Number.isFinite(na)?na:999)-(Number.isFinite(nb)?nb:999)||a.localeCompare(b);
-  });
+  const thicknesses=[...new Set(products.map(thicknessKey))].sort((a,b)=>{if(a==='STD')return 1;if(b==='STD')return -1;const na=parseFloat(a.replace(/[^0-9.]/g,'')),nb=parseFloat(b.replace(/[^0-9.]/g,''));return (Number.isFinite(na)?na:999)-(Number.isFinite(nb)?nb:999)||a.localeCompare(b)});
+  const priceCell=(p,label)=>{const i=(p.priceLabels||[]).indexOf(label);return i>=0&&p.prices?.[i]!=null?Number(p.prices[i]).toLocaleString('en-IN'):'—'};
   const profileRows=profiles.map(g=>{
    const p=g.items[0];
    const searchText=g.items.flatMap(x=>[productLabel(x),x.name,x.sku,x.barcode,x.variant,x.size,x.color,x.thickness,x.spec,x.category,x.family,x.catalogName,x.dieNo,x.sourceSerial]).filter(Boolean).join(' ').toLocaleLowerCase('bn-BD');
@@ -119,14 +112,19 @@ function renderCompanyWorkspace(companyId){
     const variants=g.items.filter(x=>thicknessKey(x)===t);
     if(!variants.length)return '<td class="muted">—</td>';
     return '<td>'+variants.map(v=>{
-     const prices=(v.priceLabels||[]).map((label,i)=>'<div style="white-space:nowrap;font-size:11px">'+esc(label)+': <b>'+((v.prices||[])[i]!=null?Number(v.prices[i]).toLocaleString('en-IN'):'—')+'</b></div>').join('');
-     return '<div style="min-width:112px;padding:5px 0;border-bottom:1px solid #dce7f4">'+prices+'<div style="white-space:nowrap;margin-top:5px">স্টক: <b>'+Number(v.stock||0).toLocaleString('bn-BD')+'</b> '+esc(v.unit||'Piece')+'</div><button type="button" class="secondary" style="margin-top:4px;padding:6px 9px" data-company-edit-product="'+esc(v.id)+'">ঠিক করুন</button></div>';
-    }).join('')+'</td>';
+     const labels=Array.isArray(v.priceLabels)?v.priceLabels:[];
+     return labels.map(label=>{
+      const key=[String(v.thickness||'STD').trim(),String(v.length||v.size||'STD').trim(),String(label).trim()].join('::');
+      const legacy=v.finishStocks&&typeof v.finishStocks==='object'?v.finishStocks[label]:undefined;
+      const qty=Number(v.variantStocks?.[key]??legacy??0);
+      return '<div style="min-width:145px;padding:7px 2px;border-bottom:1px solid #dce7f4"><div><b>'+esc(label)+'</b> • মূল্য: '+priceCell(v,label)+'</div><div style="margin:4px 0">স্টক: <b>'+qty.toLocaleString('bn-BD')+' Piece</b></div><input type="number" min="0" step="1" inputmode="numeric" style="width:95px" data-company-finish-stock-count="'+esc(label)+'" data-finish-thickness="'+esc(t)+'" value="'+qty+'"><button type="button" class="secondary" style="margin:4px 0;padding:5px 8px" data-company-finish-stock-reconcile="'+esc(v.id)+'" data-finish-label="'+esc(label)+'" data-finish-thickness="'+esc(t)+'">স্টক ঠিক করুন</button></div>';
+     }).join('');
+    }).join('');
    }).join('');
-   return '<tr data-company-search-text="'+esc(searchText)+'"><td>'+esc(p.sourceSerial??'')+'</td><td><b>'+esc(p.dieNo||p.variant||'')+'</b></td><td>'+esc(p.name||'')+'</td><td>'+esc(p.length||p.size||'')+'</td>'+cells+'</tr>';
+   return '<tr data-company-search-text="'+esc(searchText)+'"><td>'+esc(p.sourceSerial??'')+'</td><td><b>'+esc(p.dieNo||p.variant||'')+'</b></td><td>'+esc(p.name||p.profileName||'')+'</td><td>'+esc(p.length||p.size||'—')+'</td>'+cells+'</tr>';
   }).filter(Boolean).join('');
-  const headers=['Sl. No.','Die No.','Profile Name','Length',...thicknesses];
-  host.innerHTML='<div class="row"><div><h2>'+esc(c.name)+'</h2><div class="muted small">Aluminium • PDF-এর সিরিয়াল, Die No. ও Profile Name অনুযায়ী পুরুত্বভিত্তিক আলাদা স্টক</div><b>মূল্যতালিকা: '+(companyId==='al-nikki'?'NIKKI ও NAXX':companyId==='al-maxx'?'MAXX ও ALFA':'কোম্পানির নিজস্ব তালিকা')+'</b></div><button type="button" class="secondary right" data-jump="dashboard">← ড্যাশবোর্ড</button></div><div class="stats"><div class="stat"><small>PDF পণ্য-সারি</small><strong>'+products.length.toLocaleString('bn-BD')+'</strong></div><div class="stat"><small>মোট স্টক</small><strong>'+sum(products,'stock').toLocaleString('bn-BD')+'</strong></div><div class="stat"><small>ক্রয় মোট</small><strong>'+money(sum(purchases,'total'))+'</strong></div><div class="stat"><small>বিক্রয় মোট</small><strong>'+money(sum(sales,'total'))+'</strong></div></div><div class="actions" style="margin:12px 0"><button type="button" data-company-add-product="'+c.id+'">+ নতুন পণ্য যোগ</button><button type="button" data-company-action="purchase">এই কোম্পানির ক্রয়</button><button type="button" data-company-action="sale">এই কোম্পানির বিক্রয়</button><button type="button" class="secondary" data-company-print>মূল্যতালিকা প্রিন্ট</button><button type="button" class="secondary" data-company-export="'+c.id+'">CSV / Excel তালিকা</button></div><div class="card"><label for="companyProductSearch">এই কোম্পানির পণ্য সার্চ করুন</label><input id="companyProductSearch" type="search" data-company-product-search placeholder="সিরিয়াল, Die No., Profile Name বা পুরুত্ব লিখুন" value="'+esc(activeCompanySearch)+'"><div id="companyProductSearchCount" class="small muted">'+searchableProducts.length.toLocaleString('bn-BD')+' / '+products.length.toLocaleString('bn-BD')+'টি ভ্যারিয়েন্ট</div></div><section class="card"><h3>পুরুত্বভিত্তিক মূল্য ও আলাদা স্টক</h3><div class="table-wrap"><table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+(profileRows||'<tr><td colspan="'+headers.length+'" class="empty">কোনো পণ্য মেলেনি।</td></tr>')+'</tbody></table></div></section><div class="grid"><div class="card"><h3>ক্রয় ইতিহাস</h3><div class="table-wrap"><table><thead><tr><th>তারিখ</th><th>পণ্য</th><th>পরিমাণ</th><th>মোট</th></tr></thead><tbody>'+purchases.map(x=>'<tr><td>'+esc(x.date||'')+'</td><td>'+esc(x.productName||'')+'</td><td>'+Number(x.qty||0)+'</td><td>'+money(x.total)+'</td></tr>').join('')+'</tbody></table></div></div><div class="card"><h3>বিক্রয় ইতিহাস</h3><div class="table-wrap"><table><thead><tr><th>তারিখ</th><th>ইনভয়েস</th><th>কাস্টমার</th><th>মোট</th><th>বাকি</th></tr></thead><tbody>'+sales.map(x=>'<tr><td>'+esc(x.date||'')+'</td><td>'+esc(x.invoice||'')+'</td><td>'+esc(x.customerName||'')+'</td><td>'+money(x.total)+'</td><td>'+money(x.due)+'</td></tr>').join('')+'</tbody></table></div></div></div>';
+  const headers=['Sl. No.','Die No.','Profile Name','মাপ / দৈর্ঘ্য',...thicknesses];
+  host.innerHTML='<div class="row"><div><h2>'+esc(c.name)+'</h2><div class="muted small">Aluminium • PDF সিরিয়াল, প্রোফাইল, মাপ ও পুরুত্ব অনুযায়ী ফিনিশভিত্তিক আলাদা পিস স্টক</div><b>মূল্যতালিকা: '+(companyId==='al-nikki'?'NIKKI ও NAXX':companyId==='al-maxx'?'MAXX ও ALFA':'কোম্পানির নিজস্ব তালিকা')+'</b></div><button type="button" class="secondary right" data-jump="dashboard">← ড্যাশবোর্ড</button></div><div class="stats"><div class="stat"><small>PDF পণ্য-সারি</small><strong>'+products.length.toLocaleString('bn-BD')+'</strong></div><div class="stat"><small>মোট স্টক</small><strong>'+sum(products,'stock').toLocaleString('bn-BD')+'</strong></div><div class="stat"><small>ক্রয় মোট</small><strong>'+money(sum(purchases,'total'))+'</strong></div><div class="stat"><small>বিক্রয় মোট</small><strong>'+money(sum(sales,'total'))+'</strong></div></div><div class="actions" style="margin:12px 0"><button type="button" data-company-add-product="'+c.id+'">+ নতুন পণ্য যোগ</button><button type="button" data-company-action="purchase">এই কোম্পানির ক্রয়</button><button type="button" data-company-action="sale">এই কোম্পানির বিক্রয়</button><button type="button" class="secondary" data-company-print>মূল্যতালিকা প্রিন্ট</button><button type="button" class="secondary" data-company-export="'+c.id+'">CSV / Excel তালিকা</button></div><div class="card"><label for="companyProductSearch">এই কোম্পানির পণ্য সার্চ করুন</label><input id="companyProductSearch" type="search" data-company-product-search placeholder="সিরিয়াল, Die No., Profile Name, মাপ বা পুরুত্ব লিখুন" value="'+esc(activeCompanySearch)+'"><div id="companyProductSearchCount" class="small muted">'+searchableProducts.length.toLocaleString('bn-BD')+' / '+products.length.toLocaleString('bn-BD')+'টি ভ্যারিয়েন্ট</div></div><section class="card"><h3>মাপ ও পুরুত্ব অনুযায়ী ফিনিশভিত্তিক আলাদা স্টক</h3><div class="table-wrap"><table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+(profileRows||'<tr><td colspan="'+headers.length+'" class="empty">কোনো পণ্য মেলেনি।</td></tr>')+'</tbody></table></div></section><div class="grid"><div class="card"><h3>ক্রয় ইতিহাস</h3><div class="table-wrap"><table><thead><tr><th>তারিখ</th><th>পণ্য</th><th>পরিমাণ</th><th>মোট</th></tr></thead><tbody>'+purchases.map(x=>'<tr><td>'+esc(x.date||'')+'</td><td>'+esc(x.productName||'')+'</td><td>'+Number(x.qty||0)+'</td><td>'+money(x.total)+'</td></tr>').join('')+'</tbody></table></div></div><div class="card"><h3>বিক্রয় ইতিহাস</h3><div class="table-wrap"><table><thead><tr><th>তারিখ</th><th>ইনভয়েস</th><th>কাস্টমার</th><th>মোট</th><th>বাকি</th></tr></thead><tbody>'+sales.map(x=>'<tr><td>'+esc(x.date||'')+'</td><td>'+esc(x.invoice||'')+'</td><td>'+esc(x.customerName||'')+'</td><td>'+money(x.total)+'</td><td>'+money(x.due)+'</td></tr>').join('')+'</tbody></table></div></div></div>';
   return;
  }
  if(products.some(p=>p.catalogSource==='SS 201 Pipe Price List 2026')){
@@ -204,14 +202,14 @@ document.body.addEventListener('click',e=>{
  const finishButton=e.target.closest('[data-company-finish-stock-reconcile]');
  if(finishButton){
   const p=db.products.find(x=>String(x.id)===String(finishButton.dataset.companyFinishStockReconcile)),label=finishButton.dataset.finishLabel,row=finishButton.closest('tr');
-  const input=row&&[...row.querySelectorAll('[data-company-finish-stock-count]')].find(x=>x.dataset.companyFinishStockCount===label);
+  const input=row&&[...row.querySelectorAll('[data-company-finish-stock-count]')].find(x=>x.dataset.companyFinishStockCount===label&&x.dataset.finishThickness===finishButton.dataset.finishThickness);
   if(!p||!input||!productBelongsToCompany(p,activeCompanyId))return;
-  const stockKey=[String(p.thickness||'STD').trim(),String(p.length||p.size||'STD').trim(),String(label).trim()].join('::');
+  const stockKey=[String(finishButton.dataset.finishThickness||p.thickness||'STD').trim(),String(p.length||p.size||'STD').trim(),String(label).trim()].join('::');
   const legacy=p.finishStocks&&typeof p.finishStocks==='object'?p.finishStocks[label]:undefined;
   const old=Number(p.variantStocks?.[stockKey]??legacy??0),counted=Number(input.value),diff=counted-old;
   if(!Number.isInteger(counted)||counted<0){alert('স্টক পূর্ণ পিস হিসেবে শূন্য বা তার বেশি দিন।');return}
   if(diff===0){alert('এই মাপ, পুরুত্ব ও ফিনিশের বর্তমান স্টক ও নতুন স্টক একই।');return}
-  if(!confirm(profileDisplayName(p)+' • '+(p.length||p.size||'মাপ নেই')+' • '+(p.thickness||'পুরুত্ব নেই')+' • '+label+' • '+old+' → '+counted+' Piece। সংরক্ষণ করবেন?'))return;
+  if(!confirm(profileDisplayName(p)+' • '+(p.length||p.size||'মাপ নেই')+' • '+(finishButton.dataset.finishThickness||p.thickness||'পুরুত্ব নেই')+' • '+label+' • '+old+' → '+counted+' Piece। সংরক্ষণ করবেন?'))return;
   p.variantStocks=p.variantStocks&&typeof p.variantStocks==='object'?p.variantStocks:{};
   p.variantStocks[stockKey]=counted;
   p.finishStocks=p.finishStocks&&typeof p.finishStocks==='object'?p.finishStocks:{};
