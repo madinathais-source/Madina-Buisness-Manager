@@ -161,7 +161,7 @@ document.body.addEventListener('input',e=>{
 });
 document.body.addEventListener('click',e=>{
  const add=e.target.closest('[data-company-add-product]');if(add){openCompanyProductEditor(null,add.dataset.companyAddProduct,true);return}
- const edit=e.target.closest('[data-company-edit-product]');if(edit){const p=db.products.find(x=>x.id===edit.dataset.companyEditProduct);if(!p||!productBelongsToCompany(p,activeCompanyId)){alert('এই কোম্পানির পণ্যটি পাওয়া যায়নি।');return}openCompanyProductEditor(p,activeCompanyId,false);return}
+ const edit=e.target.closest('[data-company-edit-product]');if(edit){const p=db.products.find(x=>String(x.id)===String(edit.dataset.companyEditProduct));const co=p?canonicalCompanyId(p):'';if(!p||!co){alert('এই কোম্পানির পণ্যটি পাওয়া যায়নি।');return}openCompanyProductEditor(p,co,false);return}
 });
 document.body.addEventListener('click',e=>{
  const b=e.target.closest('[data-company-stock-reconcile]');if(!b)return;
