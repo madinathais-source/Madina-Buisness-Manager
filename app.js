@@ -366,7 +366,7 @@ async function repairAllCompanyPriceCatalogs(options={}){
   const ssTargets=COMPANY_PROFILES.filter(c=>['ss-steeltech','ss-hatim','ss-steelking','ss-grambangla','ss-psp'].includes(c.id));
   if(alTargets.length!==2||ssTargets.length!==5)throw new Error('Nikki/Maxx Aluminium বা SS কোম্পানির প্রোফাইল অসম্পূর্ণ');
   const additions=[],existingSku=new Map(),existingCatalog=new Map();
-  const normCatalog=v=>String(v??'').toLocaleLowerCase().replace(/[\\s._-]+/g,' ').trim();
+  const normCatalog=v=>String(v??'').toLocaleLowerCase().replace(/[\s._-]+/g,' ').trim();
   const catalogIdentity=p=>[p.companyId,p.catalogName||p.brand||p.sourceBrand,p.name||p.profileName,p.dieNo,p.length||p.size,p.thickness,p.sourceSection||p.spec].map(normCatalog).join('|');
   db.products.forEach(p=>{if(p.sku)existingSku.set((p.companyId||'legacy')+'|'+p.sku,p);if(p.catalogSource==='Nikki Galaxy Price List 15-03-2026')existingCatalog.set(catalogIdentity(p),p)});
   let alUpdated=0,ssUpdated=0,alAdded=0,ssAdded=0;
