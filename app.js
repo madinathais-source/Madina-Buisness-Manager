@@ -337,7 +337,7 @@ $('productForm').onsubmit=e=>{e.preventDefault();let pid=$('pId').value,old=db.p
 async function repairAllCompanyPriceCatalogs(options={}){
  const automatic=!!options.automatic;
  db.settings=db.settings||{};
- if(!options.force&&db.settings.companyCatalogRepairV6?.completedAt)return db.settings.companyCatalogRepairV5;
+ if(!options.force&&db.settings.companyCatalogRepairV7?.completedAt)return db.settings.companyCatalogRepairV5;
  if(automatic&&(!currentUser||!navigator.onLine))return null;
  const btn=document.querySelector('[data-repair-company-catalogs]');
  const status=$('companyCatalogRepairStatus');
@@ -369,12 +369,18 @@ async function repairAllCompanyPriceCatalogs(options={}){
   const alTargets=COMPANY_PROFILES.filter(c=>['al-nikki','al-maxx'].includes(c.id));
   const ssTargets=COMPANY_PROFILES.filter(c=>['ss-steeltech','ss-hatim','ss-steelking','ss-grambangla','ss-psp'].includes(c.id));
   if(alTargets.length!==2||ssTargets.length!==5)throw new Error('Nikki/Maxx Aluminium বা SS কোম্পানির প্রোফাইল অসম্পূর্ণ');
+  const oldAlCatalog=db.products.filter(p=>p.catalogSource==='Nikki Galaxy Price List 15-03-2026'&&['al-nikki','al-maxx'].includes(p.companyId));
+  const historyJson=JSON.stringify([db.purchases||[],db.sales||[],db.jobs||[],db.orders||[],db.purchaseEstimates||[]]);
+  const unsafeOld=oldAlCatalog.filter(p=>Number(p.stock||0)>0||(p.id&&historyJson.includes(String(p.id))));
+  if(unsafeOld.length)throw new Error('পুরোনো অ্যালুমিনিয়াম তালিকার '+unsafeOld.length+'টি পণ্যে স্টক বা হিসাবের সংযোগ আছে। নিরাপত্তার জন্য কোনো পণ্য বাদ দেওয়া হয়নি; আগে সেগুলো মিলিয়ে নিতে হবে।');
+  const oldAlIds=new Set(oldAlCatalog.map(p=>p.id));
+  if(oldAlIds.size)db.products=db.products.filter(p=>!oldAlIds.has(p.id));
   const additions=[],existingSku=new Map(),existingCatalog=new Map(),legacyCatalog=new Map();
   const normCatalog=v=>String(v??'').toLocaleLowerCase().replace(/[\s._-]+/g,' ').trim();
   const catalogIdentity=p=>[p.companyId,p.catalogName||p.brand||p.sourceBrand,p.name||p.profileName,p.dieNo,p.length||p.size,p.thickness,p.sourceSection||p.spec].map(normCatalog).join('|');
   const legacyIdentity=p=>[p.companyId,p.catalogName||p.brand||p.sourceBrand,p.name||p.profileName,p.length||p.size].map(normCatalog).join('|');
   db.products.forEach(p=>{if(p.sku)existingSku.set((p.companyId||'legacy')+'|'+p.sku,p);if(p.catalogSource==='Nikki Galaxy Price List 15-03-2026'){existingCatalog.set(catalogIdentity(p),p);const lk=legacyIdentity(p);if(!legacyCatalog.has(lk))legacyCatalog.set(lk,[]);legacyCatalog.get(lk).push(p)}});
-  let alUpdated=0,ssUpdated=0,alAdded=0,ssAdded=0;
+  let alUpdated=0,ssUpdated=0,alAdded=0,ssAdded=0;const alRemoved=oldAlIds.size;
   const addOrUpdate=(product,source,kind)=>{
    const key=product.companyId+'|'+product.sku;let old=existingSku.get(key)||existingCatalog.get(catalogIdentity(product));if(!old){const candidates=legacyCatalog.get(legacyIdentity(product))||[],exact=candidates.filter(p=>JSON.stringify((p.prices||[]).map(Number))===JSON.stringify((product.prices||[]).map(Number)));if(exact.length===1)old=exact[0];else if(!exact.length&&candidates.length===1)old=candidates[0];}
    if(old){let changed=false;if(old.catalogSource===source){['name','profileName','dieNo','length','thickness','sourcePage','sourceIndex','sourceSection','sourceSerial','sourceOrder','catalogName','priceEffectiveDate','unit','color','size','variant','category','categoryTags','priceLabels','prices','pdfSubsection','family','sourceBrand'].forEach(k=>{if(JSON.stringify(old[k])!==JSON.stringify(product[k])&&product[k]!==undefined){old[k]=product[k];changed=true}});if(!old.sku&&product.sku){old.sku=product.sku;changed=true}if(changed){if(kind==='al')alUpdated++;else ssUpdated++}}return}
@@ -404,7 +410,7 @@ async function repairAllCompanyPriceCatalogs(options={}){
   db.settings.companyCatalogRepairV5={completedAt,aluminiumAdded:alAdded,aluminiumUpdated:alUpdated,ssAdded,ssUpdated,aluminiumRows:validRows.length,ssRows:ssData.rows.length,aluminiumCompanies:['al-nikki','al-maxx']};
   save();renderProducts();renderCompanyExportButtons();
   const result=db.settings.companyCatalogRepairV5;
-  const message='সম্পন্ন: Nikki ও Maxx Aluminium-এ '+alAdded+'টি নতুন প্রোফাইল / '+alUpdated+'টি প্রোফাইল হালনাগাদ; SS '+ssAdded+'টি নতুন / '+ssUpdated+'টি ক্রয়মূল্য হালনাগাদ। প্রতিটি PDF প্রোফাইল একবার; সব রঙের দাম একই পণ্যে। নতুন পণ্যের স্টক ০; পুরোনো স্টক ও বিক্রয়মূল্য অক্ষত।';
+  const message='সম্পন্ন: Nikki ও Maxx Aluminium-এ পুরোনো রঙভিত্তিক '+alRemoved+'টি শূন্য-স্টক রেকর্ড বাদ দিয়ে PDF-এর '+validRows.length+'টি সারি করে সাজানো হয়েছে ('+alAdded+'টি নতুন); SS '+ssAdded+'টি নতুন / '+ssUpdated+'টি ক্রয়মূল্য হালনাগাদ। প্রতিটি PDF প্রোফাইল একবার; সব রঙের দাম একই পণ্যে। নতুন পণ্যের স্টক ০; পুরোনো স্টক ও বিক্রয়মূল্য অক্ষত।';
   say(message);if(!automatic)alert(message);console.info('Company catalog repair completed',result);return result;
  }catch(err){console.error('Company catalog repair failed:',err);say('মূল্যতালিকা সাজানো যায়নি: '+(err.message||err)+'। কোনো আংশিক পরিবর্তন সংরক্ষণ করা হয়নি।');if(!automatic)alert('মূল্যতালিকা সাজানো যায়নি: '+(err.message||err));return null}
  finally{if(btn){btn.disabled=false;btn.textContent='Nikki ও Maxx Aluminium এবং SS মূল্যতালিকা সাজান'}}
