@@ -109,7 +109,7 @@ function renderCompanyWorkspace(companyId){
    const matches=products.filter(p=>Number(p.sourceSerial)===d.no);
    const title=brand+' SS '+(d.section==='SS Round Pipe'?'Round Pipe ':d.section==='SS Box Pipe'?'Box Pipe ':'Rectangular Pipe ')+d.size;
    const found=matches.some(p=>[p.name,p.size,p.sku,p.dieNo,p.thickness,p.category].filter(Boolean).join(' ').toLocaleLowerCase('bn-BD').includes(searchTerm));
-   if(searchTerm&&!found&&!title.toLocaleLowerCase('bn-BD').includes(searchTerm))return '';
+   if(searchTerm&&!found&&!title.toLocaleLowerCase('bn-BD').includes(searchTerm)&&!String(d.no).includes(searchTerm))return '';
    const byThickness=new Map(matches.map(p=>[String(p.thickness||'').replace('1.0 MM','1 MM'),p]));
    return '<tr><td>'+d.no+'</td><td>'+esc(d.size)+'</td><td><b>'+esc(title)+'</b></td>'+thicks.map(t=>{const p=byThickness.get(t);return '<td class="num">'+(p&&Number(p.cost)>0?Number(p.cost).toLocaleString('en-IN'):'')+'</td>'}).join('')+'</tr>';
   };
