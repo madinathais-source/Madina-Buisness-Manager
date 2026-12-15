@@ -80,7 +80,7 @@ function openCompanyProductEditor(product,companyId,isNew=false){const co=compan
 function renderCompanyWorkspace(companyId){
  const c=COMPANY_PROFILES.find(x=>x.id===companyId);if(!c)return;
  if(activeCompanyId!==companyId)activeCompanySearch='';activeCompanyId=companyId;
- const indexed=db.products.map((p,index)=>({p,index})).filter(x=>productBelongsToCompany(x.p,companyId)).sort((a,b)=>(Number(a.p.sourcePage)||999)-(Number(b.p.sourcePage)||999)||a.index-b.index);
+ const indexed=db.products.map((p,index)=>({p,index})).filter(x=>productBelongsToCompany(x.p,companyId)).sort((a,b)=>(Number(a.p.sourcePage)||999)-(Number(b.p.sourcePage)||999)||(Number(a.p.sourceOrder)||a.index+1)-(Number(b.p.sourceOrder)||b.index+1)||a.index-b.index);
  const products=indexed.map(x=>x.p);
  const searchTerm=String(activeCompanySearch||'').trim().toLocaleLowerCase('bn-BD');
  const searchableProducts=products.filter(p=>!searchTerm||[productLabel(p),p.name,p.sku,p.barcode,p.variant,p.size,p.color,p.thickness,p.spec,p.category,p.family,p.catalogName,p.dieNo].filter(Boolean).join(' ').toLocaleLowerCase('bn-BD').includes(searchTerm));
@@ -95,10 +95,12 @@ function renderCompanyWorkspace(companyId){
   const dim=String(p.family||'').match(/-\s*(\d+\s*mm)$/i);
   const frame=dim?'Outer Frame '+dim[1].replace(/\s+/g,''):'';
   const labels=Array.isArray(p.priceLabels)?p.priceLabels:[];
-  const key=[p.catalogName||'',p.sourcePage||'',p.sourceSection||'',p.thickness||'',frame,labels.join('|')].join('::');
+  const section=p.sourceSection||p.spec||'মূল্যতালিকা';
+  const subsection=p.pdfSubsection||(p.spec&&p.spec!==p.sourceSection?String(p.spec).split('/').slice(1).join('/').trim():'');
+  const key=[p.catalogName||'',p.sourcePage||'',section,subsection,p.thickness||'',frame,labels.join('|')].join('::');
   let g=groupMap.get(key);
   if(!g){
-   const heading=[p.catalogName||'',p.sourceSection||p.spec||'মূল্যতালিকা',p.thickness?'('+p.thickness+')':'',frame].filter(Boolean).join(' • ');
+   const heading=[p.catalogName||'',section,subsection,p.thickness?'('+p.thickness+')':'',frame].filter(Boolean).join(' • ');
    g={key,heading,page:p.sourcePage||'',labels,rows:[]};groupMap.set(key,g);groups.push(g);
   }
   g.rows.push(p);
