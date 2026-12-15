@@ -359,7 +359,11 @@ async function repairAllCompanyPriceCatalogs(options={}){
   const alList=await new Response(alStream).json();
   const ssData=await ssRes.json();
   if(!Array.isArray(alList.rows)||!Array.isArray(ssData.rows)||!Array.isArray(ssData.thicknessMM))throw new Error('মূল্যতালিকার ডেটা ফরম্যাট সঠিক নয়');
-  const validRows=alList.rows.filter(r=>r&&String(r.name||'').trim()&&Array.isArray(r.prices)&&r.prices.length>=3&&r.prices.length<=5&&r.dieNo!==undefined&&r.dieNo!==null&&String(r.length??'').trim());
+  const seenPdfRows=new Set();
+  const validRows=alList.rows.filter(r=>r&&String(r.name||'').trim()&&Array.isArray(r.prices)&&r.prices.length>=3&&r.prices.length<=5&&r.dieNo!==undefined&&r.dieNo!==null&&String(r.length??'').trim()).filter(r=>{
+   const identity=[r.brand,r.dieNo,r.name,r.length,r.thickness,r.sourceSection||r.category].map(v=>String(v??'').toLocaleLowerCase().replace(/[\s._-]+/g,' ').trim()).join('|');
+   if(seenPdfRows.has(identity))return false;seenPdfRows.add(identity);return true;
+  });
   if(validRows.length<300)throw new Error('অ্যালুমিনিয়াম তালিকার পণ্যসংখ্যা যাচাই হয়নি; পাওয়া গেছে '+validRows.length+'টি। কোনো পরিবর্তন করা হয়নি।');
   if(!ssData.rows.some(r=>Array.isArray(r.prices)&&r.prices.some(v=>Number(v)>0)))throw new Error('SS 201 তালিকায় বৈধ ক্রয়মূল্য পাওয়া যায়নি');
   const alTargets=COMPANY_PROFILES.filter(c=>['al-nikki','al-maxx'].includes(c.id));
