@@ -175,11 +175,13 @@ function renderCompanyWorkspace(companyId){
   return i>=0&&Array.isArray(p.prices)&&p.prices[i]!=null?Number(p.prices[i]).toLocaleString('en-IN'):'—';
  };
  const groupHtml=groups.map(g=>{
-  const headers=['Sl. No.','Die No.','Profile Name','Length'].concat(g.labels).concat(['বর্তমান স্টক','গোনা স্টক','স্টক মিলান','সম্পাদনা']);
+  const headers=['Sl. No.','Die No.','Profile Name','Length'].concat(g.labels).concat(g.labels.map(label=>label+' স্টক (পিস)')).concat(['মোট স্টক','সম্পাদনা']);
   const rows=g.rows.map(p=>{
    const searchText=[productLabel(p),p.name,p.sku,p.barcode,p.variant,p.size,p.color,p.thickness,p.spec,p.category,p.family,p.catalogName,p.dieNo].filter(Boolean).join(' ').toLocaleLowerCase('bn-BD');
-   const stock=Number(p.stock||0);
-   return '<tr data-company-search-text="'+esc(searchText)+'"><td>'+esc(p.sourceSerial??'')+'</td><td><b>'+esc(p.dieNo||p.variant||'')+'</b></td><td>'+esc(p.name||'')+'</td><td>'+esc(p.length||p.size||'')+'</td>'+g.labels.map(label=>'<td class="num">'+priceCell(p,label)+'</td>').join('')+'<td><b>'+stock.toLocaleString('bn-BD')+'</b> '+esc(p.unit||'')+'</td><td><input type="number" min="0" step="0.001" inputmode="decimal" style="width:105px" data-company-stock-count="'+p.id+'" value="'+stock+'"></td><td><button type="button" class="secondary" data-company-stock-reconcile="'+p.id+'">স্টক মিলান</button></td><td><button type="button" class="secondary" data-company-edit-product="'+p.id+'">পণ্য সম্পাদনা</button></td></tr>';
+   const finishStocks=p.finishStocks&&typeof p.finishStocks==='object'?p.finishStocks:{};
+   const finishStockCells=g.labels.map(label=>{const qty=Number(finishStocks[label]||0);return '<td><div style="min-width:118px"><b>'+qty.toLocaleString('bn-BD')+' Piece</b><input type="number" min="0" step="1" inputmode="numeric" style="width:100px;margin-top:5px" data-company-finish-stock-count="'+esc(label)+'" value="'+qty+'"><button type="button" class="secondary" style="margin-top:4px;padding:5px 8px" data-company-finish-stock-reconcile="'+p.id+'" data-finish-label="'+esc(label)+'">স্টক ঠিক করুন</button></div></td>'}).join('');
+   const finishTotal=g.labels.reduce((n,label)=>n+(Number(finishStocks[label])||0),0);
+   return '<tr data-company-search-text="'+esc(searchText)+'"><td>'+esc(p.sourceSerial??'')+'</td><td><b>'+esc(p.dieNo||p.variant||'')+'</b></td><td>'+esc(p.name||'')+'</td><td>'+esc(p.length||p.size||'')+'</td>'+g.labels.map(label=>'<td class="num">'+priceCell(p,label)+'</td>').join('')+finishStockCells+'<td><b>'+finishTotal.toLocaleString('bn-BD')+'</b> Piece</td><td><button type="button" class="secondary" data-company-edit-product="'+p.id+'">পণ্য সম্পাদনা</button></td></tr>';
   }).join('');
   return '<section class="card pdf-price-section" data-pdf-page="'+esc(g.page)+'"><div class="row"><h3>'+esc(g.heading)+'</h3><span class="muted small">PDF পৃষ্ঠা: '+esc(g.page||'—')+'</span></div><div class="table-wrap"><table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div></section>';
  }).join('');
@@ -198,6 +200,22 @@ document.body.addEventListener('click',e=>{
  const edit=e.target.closest('[data-company-edit-product]');if(edit){const p=db.products.find(x=>String(x.id)===String(edit.dataset.companyEditProduct));const co=p?canonicalCompanyId(p):'';if(!p||!co){alert('এই কোম্পানির পণ্যটি পাওয়া যায়নি।');return}openCompanyProductEditor(p,co,false);return}
 });
 document.body.addEventListener('click',e=>{
+ const finishButton=e.target.closest('[data-company-finish-stock-reconcile]');
+ if(finishButton){
+  const p=db.products.find(x=>String(x.id)===String(finishButton.dataset.companyFinishStockReconcile)),label=finishButton.dataset.finishLabel,row=finishButton.closest('tr');
+  const input=row&&[...row.querySelectorAll('[data-company-finish-stock-count]')].find(x=>x.dataset.companyFinishStockCount===label);
+  if(!p||!input||!productBelongsToCompany(p,activeCompanyId))return;
+  const counted=Number(input.value),old=Number(p.finishStocks?.[label]||0),diff=counted-old;
+  if(!Number.isInteger(counted)||counted<0){alert('স্টক পূর্ণ পিস হিসেবে শূন্য বা তার বেশি দিন।');return}
+  if(diff===0){alert('এই ফিনিশের বর্তমান স্টক ও নতুন স্টক একই।');return}
+  if(!confirm(profileDisplayName(p)+' • '+label+' • '+old+' → '+counted+' Piece। সংরক্ষণ করবেন?'))return;
+  p.finishStocks=p.finishStocks&&typeof p.finishStocks==='object'?p.finishStocks:{};
+  p.finishStocks[label]=counted;
+  p.stock=Object.values(p.finishStocks).reduce((n,v)=>n+(Number(v)||0),0);
+  db.stockAdjustments=Array.isArray(db.stockAdjustments)?db.stockAdjustments:[];
+  db.stockAdjustments.push({id:id(),productId:p.id,productName:profileDisplayName(p)+' • '+label,finish:label,companyId:activeCompanyId,oldStock:old,countedStock:counted,difference:diff,unit:'Piece',date:new Date().toISOString(),reason:'ফিনিশভিত্তিক স্টক সংশোধন'});
+  save();renderCompanyWorkspace(activeCompanyId);alert(label+' ফিনিশের স্টক সংরক্ষণ হয়েছে।');return;
+ }
  const b=e.target.closest('[data-company-stock-reconcile]');if(!b)return;
  const p=db.products.find(x=>x.id===b.dataset.companyStockReconcile),input=document.querySelector('[data-company-stock-count="'+b.dataset.companyStockReconcile+'"]');
  if(!p||!input||!productBelongsToCompany(p,activeCompanyId))return;
