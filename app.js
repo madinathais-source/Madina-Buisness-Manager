@@ -337,7 +337,7 @@ $('productForm').onsubmit=e=>{e.preventDefault();let pid=$('pId').value,old=db.p
 async function repairAllCompanyPriceCatalogs(options={}){
  const automatic=!!options.automatic;
  db.settings=db.settings||{};
- if(!options.force&&db.settings.companyCatalogRepairV4?.completedAt)return db.settings.companyCatalogRepairV4;
+ if(!options.force&&db.settings.companyCatalogRepairV5?.completedAt)return db.settings.companyCatalogRepairV5;
  if(automatic&&(!currentUser||!navigator.onLine))return null;
  const btn=document.querySelector('[data-repair-company-catalogs]');
  const status=$('companyCatalogRepairStatus');
@@ -394,7 +394,7 @@ async function repairAllCompanyPriceCatalogs(options={}){
   db.settings.ssPipe201CompanyImportAt=db.settings.ssPipe201CompanyImportAt||completedAt;
   db.settings.ssPipe201PurchaseImportedAt=db.settings.ssPipe201PurchaseImportedAt||completedAt;
   db.settings.ssPipe201PurchaseSource='Hatim SS 201; same purchase-price catalog in 5 SS companies';
-  db.settings.companyCatalogRepairV4={completedAt,aluminiumAdded:alAdded,aluminiumUpdated:alUpdated,ssAdded,ssUpdated,aluminiumRows:validRows.length,ssRows:ssData.rows.length,aluminiumCompanies:['al-nikki','al-maxx']};
+  db.settings.companyCatalogRepairV5={completedAt,aluminiumAdded:alAdded,aluminiumUpdated:alUpdated,ssAdded,ssUpdated,aluminiumRows:validRows.length,ssRows:ssData.rows.length,aluminiumCompanies:['al-nikki','al-maxx']};
   save();renderProducts();renderCompanyExportButtons();
   const result=db.settings.companyCatalogRepairV4;
   const message='সম্পন্ন: Nikki ও Maxx Aluminium-এ '+alAdded+'টি নতুন / '+alUpdated+'টি ক্রয়মূল্য হালনাগাদ; SS '+ssAdded+'টি নতুন / '+ssUpdated+'টি ক্রয়মূল্য হালনাগাদ। নতুন পণ্যের স্টক ০; পুরোনো স্টক, বিক্রয়মূল্য ও লেনদেন অক্ষত।';
