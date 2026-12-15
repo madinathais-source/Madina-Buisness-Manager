@@ -98,7 +98,7 @@ function renderCompanyWorkspace(companyId){
  }
  if(c.type==='Aluminium'&&products.length){
   const thicknessKey=p=>String(p.thickness||'STD').trim()||'STD';
-  const profileKey=p=>[p.catalogName||'',p.sourcePage||'',p.sourceSection||'',p.sourceSerial??'',p.dieNo||'',p.name||'',p.length||p.size||''].join('::');
+  const profileKey=p=>[p.catalogName||p.sourceBrand||'',p.sourceSection||p.spec||'',p.dieNo||p.variant||'',p.name||p.profileName||'',p.length||p.size||''].join('::');
   const profileMap=new Map();
   products.forEach(p=>{
    const key=profileKey(p);
