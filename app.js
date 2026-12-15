@@ -87,7 +87,7 @@ function openCompanyProductEditor(product,companyId,isNew=false){const co=compan
 function renderCompanyWorkspace(companyId){
  const c=COMPANY_PROFILES.find(x=>x.id===companyId);if(!c)return;
  if(activeCompanyId!==companyId)activeCompanySearch='';activeCompanyId=companyId;
- const indexed=db.products.map((p,index)=>({p,index})).filter(x=>productBelongsToCompany(x.p,companyId)).sort((a,b)=>(Number(a.p.sourcePage)||999)-(Number(b.p.sourcePage)||999)||(Number(a.p.sourceOrder)||a.index+1)-(Number(b.p.sourceOrder)||b.index+1)||a.index-b.index);
+ const indexed=db.products.map((p,index)=>({p,index})).filter(x=>productBelongsToCompany(x.p,companyId)).sort((a,b)=>(Number(a.p.sourcePage)||999)-(Number(b.p.sourcePage)||999)||(Number(a.p.sourceIndex)||Number(a.p.sourceOrder)||a.index+1)-(Number(b.p.sourceIndex)||Number(b.p.sourceOrder)||b.index+1)||a.index-b.index);
  const products=indexed.map(x=>x.p);
  const searchTerm=String(activeCompanySearch||'').trim().toLocaleLowerCase('bn-BD');
  const searchableProducts=products.filter(p=>!searchTerm||[productLabel(p),p.name,p.sku,p.barcode,p.variant,p.size,p.color,p.thickness,p.spec,p.category,p.family,p.catalogName,p.dieNo].filter(Boolean).join(' ').toLocaleLowerCase('bn-BD').includes(searchTerm));
@@ -337,7 +337,7 @@ $('productForm').onsubmit=e=>{e.preventDefault();let pid=$('pId').value,old=db.p
 async function repairAllCompanyPriceCatalogs(options={}){
  const automatic=!!options.automatic;
  db.settings=db.settings||{};
- if(!options.force&&db.settings.companyCatalogRepairV5?.completedAt)return db.settings.companyCatalogRepairV5;
+ if(!options.force&&db.settings.companyCatalogRepairV6?.completedAt)return db.settings.companyCatalogRepairV5;
  if(automatic&&(!currentUser||!navigator.onLine))return null;
  const btn=document.querySelector('[data-repair-company-catalogs]');
  const status=$('companyCatalogRepairStatus');
@@ -361,7 +361,7 @@ async function repairAllCompanyPriceCatalogs(options={}){
   if(!Array.isArray(alList.rows)||!Array.isArray(ssData.rows)||!Array.isArray(ssData.thicknessMM))throw new Error('মূল্যতালিকার ডেটা ফরম্যাট সঠিক নয়');
   const seenPdfRows=new Set();
   const validRows=alList.rows.filter(r=>r&&String(r.name||'').trim()&&Array.isArray(r.prices)&&r.prices.length>=3&&r.prices.length<=5&&r.dieNo!==undefined&&r.dieNo!==null&&String(r.length??'').trim()).filter(r=>{
-   const identity=[r.brand,r.dieNo,r.name,r.length,r.thickness,r.sourceSection||r.category].map(v=>String(v??'').toLocaleLowerCase().replace(/[\s._-]+/g,' ').trim()).join('|');
+   const identity=[r.brand,r.sourcePage,r.sourceIndex,r.serial,r.dieNo,r.name,r.length,r.thickness,r.sourceSection||r.category,(r.prices||[]).join(',')].map(v=>String(v??'').toLocaleLowerCase().replace(/[\s._-]+/g,' ').trim()).join('|');
    if(seenPdfRows.has(identity))return false;seenPdfRows.add(identity);return true;
   });
   if(validRows.length<300)throw new Error('অ্যালুমিনিয়াম তালিকার পণ্যসংখ্যা যাচাই হয়নি; পাওয়া গেছে '+validRows.length+'টি। কোনো পরিবর্তন করা হয়নি।');
@@ -369,13 +369,14 @@ async function repairAllCompanyPriceCatalogs(options={}){
   const alTargets=COMPANY_PROFILES.filter(c=>['al-nikki','al-maxx'].includes(c.id));
   const ssTargets=COMPANY_PROFILES.filter(c=>['ss-steeltech','ss-hatim','ss-steelking','ss-grambangla','ss-psp'].includes(c.id));
   if(alTargets.length!==2||ssTargets.length!==5)throw new Error('Nikki/Maxx Aluminium বা SS কোম্পানির প্রোফাইল অসম্পূর্ণ');
-  const additions=[],existingSku=new Map(),existingCatalog=new Map();
+  const additions=[],existingSku=new Map(),existingCatalog=new Map(),legacyCatalog=new Map();
   const normCatalog=v=>String(v??'').toLocaleLowerCase().replace(/[\s._-]+/g,' ').trim();
   const catalogIdentity=p=>[p.companyId,p.catalogName||p.brand||p.sourceBrand,p.name||p.profileName,p.dieNo,p.length||p.size,p.thickness,p.sourceSection||p.spec].map(normCatalog).join('|');
-  db.products.forEach(p=>{if(p.sku)existingSku.set((p.companyId||'legacy')+'|'+p.sku,p);if(p.catalogSource==='Nikki Galaxy Price List 15-03-2026')existingCatalog.set(catalogIdentity(p),p)});
+  const legacyIdentity=p=>[p.companyId,p.catalogName||p.brand||p.sourceBrand,p.name||p.profileName,p.length||p.size].map(normCatalog).join('|');
+  db.products.forEach(p=>{if(p.sku)existingSku.set((p.companyId||'legacy')+'|'+p.sku,p);if(p.catalogSource==='Nikki Galaxy Price List 15-03-2026'){existingCatalog.set(catalogIdentity(p),p);const lk=legacyIdentity(p);if(!legacyCatalog.has(lk))legacyCatalog.set(lk,[]);legacyCatalog.get(lk).push(p)}});
   let alUpdated=0,ssUpdated=0,alAdded=0,ssAdded=0;
   const addOrUpdate=(product,source,kind)=>{
-   const key=product.companyId+'|'+product.sku,old=existingSku.get(key)||existingCatalog.get(catalogIdentity(product));
+   const key=product.companyId+'|'+product.sku;let old=existingSku.get(key)||existingCatalog.get(catalogIdentity(product));if(!old){const candidates=legacyCatalog.get(legacyIdentity(product))||[],exact=candidates.filter(p=>JSON.stringify((p.prices||[]).map(Number))===JSON.stringify((product.prices||[]).map(Number)));if(exact.length===1)old=exact[0];else if(!exact.length&&candidates.length===1)old=candidates[0];}
    if(old){let changed=false;if(old.catalogSource===source){['profileName','dieNo','length','thickness','sourcePage','sourceSection','sourceSerial','sourceOrder','catalogName','priceEffectiveDate','unit','color','size','variant','category','categoryTags','priceLabels','prices','pdfSubsection','family','sourceBrand'].forEach(k=>{if(JSON.stringify(old[k])!==JSON.stringify(product[k])&&product[k]!==undefined){old[k]=product[k];changed=true}});if(!old.sku&&product.sku){old.sku=product.sku;changed=true}if(changed){if(kind==='al')alUpdated++;else ssUpdated++}}return}
    additions.push(product);existingSku.set(key,product);existingCatalog.set(catalogIdentity(product),product);if(kind==='al')alAdded++;else ssAdded++;
   };
@@ -384,8 +385,8 @@ async function repairAllCompanyPriceCatalogs(options={}){
    if(!prices.some(v=>Number.isFinite(v)&&v>0))return;
    alTargets.forEach(company=>{
     const catalogName=company.id==='al-nikki'?(r.brand==='NAXX'?'NAXX':'NIKKI'):(r.brand==='NAXX'?'ALFA':'MAXX');
-    const baseSku=[r.dieNo,String(r.length??'').replace(/[^A-Za-z0-9]/g,''),r.thickness||'STD',r.sourcePage||index+1,r.serial||index+1].join('-');
-    addOrUpdate({id:id(),companyId:company.id,name:r.name,profileName:r.name,family:r.name,sku:company.id+'-'+catalogName+'-'+baseSku,dieNo:r.dieNo,variant:r.dieNo,size:r.length,length:r.length,color:'',thickness:r.thickness||'',spec:r.sourceSection||r.category||'',category:r.category||'Aluminium',categoryTags:[...new Set(['Aluminium',r.category||'Aluminium'])],sourcePage:r.sourcePage,sourceOrder:r.serial,sourceSection:r.sourceSection,sourceSerial:r.serial,catalogName,sourceBrand:r.brand||'',priceLabels:r.priceLabels||[],prices,unit:'Piece',stock:0,cost:prices.find(v=>Number.isFinite(v)&&v>0)||0,retail:0,wholesale:0,box:0,bundle:0,barcode:'',min:0,priceEffectiveDate:'2026-03-15',catalogSource:'Nikki Galaxy Price List 15-03-2026'},'Nikki Galaxy Price List 15-03-2026','al');
+    const sourceIndex=Number(r.sourceIndex)||index+1;const baseSku=[r.dieNo,String(r.length??'').replace(/[^A-Za-z0-9]/g,''),r.thickness||'STD','P'+(r.sourcePage||'0'),'R'+sourceIndex].join('-');
+    addOrUpdate({id:id(),companyId:company.id,name:r.name,profileName:r.name,family:r.name,sku:company.id+'-'+catalogName+'-'+baseSku,dieNo:r.dieNo,variant:r.dieNo,size:r.length,length:r.length,color:'',thickness:r.thickness||'',spec:r.sourceSection||r.category||'',category:r.category||'Aluminium',categoryTags:[...new Set(['Aluminium',r.category||'Aluminium'])],sourcePage:r.sourcePage,sourceIndex,sourceOrder:sourceIndex,sourceSection:r.sourceSection,sourceSerial:r.serial,catalogName,sourceBrand:r.brand||'',priceLabels:r.priceLabels||[],prices,unit:'Piece',stock:0,cost:prices.find(v=>Number.isFinite(v)&&v>0)||0,retail:0,wholesale:0,box:0,bundle:0,barcode:'',min:0,priceEffectiveDate:'2026-03-15',catalogSource:'Nikki Galaxy Price List 15-03-2026'},'Nikki Galaxy Price List 15-03-2026','al');
    });
   });
   ssData.rows.forEach((r,ri)=>(r.prices||[]).forEach((price,ti)=>{
