@@ -96,6 +96,39 @@ function renderCompanyWorkspace(companyId){
   host.innerHTML='<div class="row"><div><h2>'+esc(c.name)+'</h2><div class="muted small">Aluminium • খালি মূল্যতালিকা ফরম্যাট</div></div><button type="button" class="secondary right" data-jump="dashboard">← ড্যাশবোর্ড</button></div><div class="card"><div class="actions"><button type="button" data-company-add-product="'+c.id+'">+ এই কোম্পানিতে পণ্য যোগ</button></div><h3>কোম্পানির মূল্যতালিকা • ফরম্যাট</h3><div class="table-wrap"><table><thead><tr><th>Sl. No.</th><th>Die No.</th><th>Profile Name</th><th>Length</th><th>Silver</th><th>Bronze</th><th>S.S/Black</th><th>Powder Coated</th><th>Woodtech</th></tr></thead><tbody><tr><td colspan="9" class="empty">শুধু ফরম্যাট প্রস্তুত। কোনো পণ্যের নাম বা মূল্য যোগ করা হয়নি।</td></tr></tbody></table></div></div>';
   return;
  }
+ if(c.type==='Aluminium'&&products.length){
+  const thicknessKey=p=>String(p.thickness||'STD').trim()||'STD';
+  const profileKey=p=>[p.catalogName||'',p.sourcePage||'',p.sourceSection||'',p.sourceSerial??'',p.dieNo||'',p.name||'',p.length||p.size||''].join('::');
+  const profileMap=new Map();
+  products.forEach(p=>{
+   const key=profileKey(p);
+   if(!profileMap.has(key))profileMap.set(key,{key,items:[]});
+   profileMap.get(key).items.push(p);
+  });
+  const profiles=[...profileMap.values()];
+  const thicknesses=[...new Set(products.map(thicknessKey))].sort((a,b)=>{
+   if(a==='STD')return 1;if(b==='STD')return -1;
+   const na=parseFloat(a.replace(/[^0-9.]/g,'')),nb=parseFloat(b.replace(/[^0-9.]/g,''));
+   return (Number.isFinite(na)?na:999)-(Number.isFinite(nb)?nb:999)||a.localeCompare(b);
+  });
+  const profileRows=profiles.map(g=>{
+   const p=g.items[0];
+   const searchText=g.items.flatMap(x=>[productLabel(x),x.name,x.sku,x.barcode,x.variant,x.size,x.color,x.thickness,x.spec,x.category,x.family,x.catalogName,x.dieNo,x.sourceSerial]).filter(Boolean).join(' ').toLocaleLowerCase('bn-BD');
+   if(searchTerm&&!searchText.includes(searchTerm))return '';
+   const cells=thicknesses.map(t=>{
+    const variants=g.items.filter(x=>thicknessKey(x)===t);
+    if(!variants.length)return '<td class="muted">—</td>';
+    return '<td>'+variants.map(v=>{
+     const prices=(v.priceLabels||[]).map((label,i)=>'<div style="white-space:nowrap;font-size:11px">'+esc(label)+': <b>'+((v.prices||[])[i]!=null?Number(v.prices[i]).toLocaleString('en-IN'):'—')+'</b></div>').join('');
+     return '<div style="min-width:112px;padding:5px 0;border-bottom:1px solid #dce7f4">'+prices+'<div style="white-space:nowrap;margin-top:5px">স্টক: <b>'+Number(v.stock||0).toLocaleString('bn-BD')+'</b> '+esc(v.unit||'Piece')+'</div><button type="button" class="secondary" style="margin-top:4px;padding:6px 9px" data-company-edit-product="'+esc(v.id)+'">ঠিক করুন</button></div>';
+    }).join('')+'</td>';
+   }).join('');
+   return '<tr data-company-search-text="'+esc(searchText)+'"><td>'+esc(p.sourceSerial??'')+'</td><td><b>'+esc(p.dieNo||p.variant||'')+'</b></td><td>'+esc(p.name||'')+'</td><td>'+esc(p.length||p.size||'')+'</td>'+cells+'</tr>';
+  }).filter(Boolean).join('');
+  const headers=['Sl. No.','Die No.','Profile Name','Length',...thicknesses];
+  host.innerHTML='<div class="row"><div><h2>'+esc(c.name)+'</h2><div class="muted small">Aluminium • PDF-এর সিরিয়াল, Die No. ও Profile Name অনুযায়ী পুরুত্বভিত্তিক আলাদা স্টক</div><b>মূল্যতালিকা: '+(companyId==='al-nikki'?'NIKKI ও NAXX':companyId==='al-maxx'?'MAXX ও ALFA':'কোম্পানির নিজস্ব তালিকা')+'</b></div><button type="button" class="secondary right" data-jump="dashboard">← ড্যাশবোর্ড</button></div><div class="stats"><div class="stat"><small>PDF পণ্য-সারি</small><strong>'+products.length.toLocaleString('bn-BD')+'</strong></div><div class="stat"><small>মোট স্টক</small><strong>'+sum(products,'stock').toLocaleString('bn-BD')+'</strong></div><div class="stat"><small>ক্রয় মোট</small><strong>'+money(sum(purchases,'total'))+'</strong></div><div class="stat"><small>বিক্রয় মোট</small><strong>'+money(sum(sales,'total'))+'</strong></div></div><div class="actions" style="margin:12px 0"><button type="button" data-company-add-product="'+c.id+'">+ নতুন পণ্য যোগ</button><button type="button" data-company-action="purchase">এই কোম্পানির ক্রয়</button><button type="button" data-company-action="sale">এই কোম্পানির বিক্রয়</button><button type="button" class="secondary" data-company-print>মূল্যতালিকা প্রিন্ট</button><button type="button" class="secondary" data-company-export="'+c.id+'">CSV / Excel তালিকা</button></div><div class="card"><label for="companyProductSearch">এই কোম্পানির পণ্য সার্চ করুন</label><input id="companyProductSearch" type="search" data-company-product-search placeholder="সিরিয়াল, Die No., Profile Name বা পুরুত্ব লিখুন" value="'+esc(activeCompanySearch)+'"><div id="companyProductSearchCount" class="small muted">'+searchableProducts.length.toLocaleString('bn-BD')+' / '+products.length.toLocaleString('bn-BD')+'টি ভ্যারিয়েন্ট</div></div><section class="card"><h3>পুরুত্বভিত্তিক মূল্য ও আলাদা স্টক</h3><div class="table-wrap"><table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+(profileRows||'<tr><td colspan="'+headers.length+'" class="empty">কোনো পণ্য মেলেনি।</td></tr>')+'</tbody></table></div></section><div class="grid"><div class="card"><h3>ক্রয় ইতিহাস</h3><div class="table-wrap"><table><thead><tr><th>তারিখ</th><th>পণ্য</th><th>পরিমাণ</th><th>মোট</th></tr></thead><tbody>'+purchases.map(x=>'<tr><td>'+esc(x.date||'')+'</td><td>'+esc(x.productName||'')+'</td><td>'+Number(x.qty||0)+'</td><td>'+money(x.total)+'</td></tr>').join('')+'</tbody></table></div></div><div class="card"><h3>বিক্রয় ইতিহাস</h3><div class="table-wrap"><table><thead><tr><th>তারিখ</th><th>ইনভয়েস</th><th>কাস্টমার</th><th>মোট</th><th>বাকি</th></tr></thead><tbody>'+sales.map(x=>'<tr><td>'+esc(x.date||'')+'</td><td>'+esc(x.invoice||'')+'</td><td>'+esc(x.customerName||'')+'</td><td>'+money(x.total)+'</td><td>'+money(x.due)+'</td></tr>').join('')+'</tbody></table></div></div></div>';
+  return;
+ }
  if(products.some(p=>p.catalogSource==='SS 201 Pipe Price List 2026')){
   const brand=companyId==='ss-hatim'?'HATIM':companyId==='ss-steeltech'?'STEELTECH':companyId==='ss-steelking'?'STEEL KING':companyId==='ss-grambangla'?'GRAM BANGLA':'PSP';
   const thicks=['0.4 MM','0.5 MM','0.6 MM','0.7 MM','0.8 MM','1 MM','1.2 MM','1.5 MM','2 MM','2.5 MM','3 MM'];
