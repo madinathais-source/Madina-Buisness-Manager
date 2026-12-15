@@ -29,11 +29,10 @@ function renderSalePriceList(p){const box=$('salePriceListResult');if(!box)retur
 function selectSaleSearchResult(){const input=$('saleProductSearch');if(!input)return false;const value=input.value.trim(),co=$('saleCompany').value,q=saleSearchNormalize(value),pool=db.products.filter(x=>productBelongsToCompany(x,co)&&(!($('saleThicknessFilter')?.value)||normalizedThickness(x.thickness)===$('saleThicknessFilter').value));let matches=pool.filter(x=>[x.name,x.profileName].some(v=>saleSearchNormalize(v)===q&&q));if(!matches.length){const compact=saleSearchCompact(value);matches=pool.filter(x=>compact.length>=2&&saleSearchDieKey(x).includes(compact))}if(!matches.length)matches=pool.filter(x=>[x.sku,x.barcode].some(v=>saleSearchNormalize(v)===q&&q));if(!matches.length)matches=pool.filter(x=>saleSearchMatches(x,value)&&q);if(matches.length===1){const p=matches[0];$('saleProduct').value=p.id;if(String(p.name||'').trim()!==value)input.value=[profileDisplayName(p),p.dieNo,p.color,p.thickness].filter(Boolean).join(' • ');updateSalePrice();renderSalePriceList(p);return true}if(matches.length>1){$('saleProduct').value='';renderSaleQuickMatches(value);return false}renderSaleQuickMatches(value);return false}
 let productPageLimit=50;
 function renderProducts(){
- const search=String($('productSearch')?.value||'').trim().toLowerCase();
+ const search=String($('productSearch')?.value||'').trim();
  const all=Array.isArray(db.products)?db.products:[];
  const matches=all.filter(p=>{
-  const hay=[productLabel(p),p.sku,p.barcode,p.category,p.family,p.size,p.thickness,p.color,p.spec,companyName(p.companyId)].join(' ').toLowerCase();
-  return !search||hay.includes(search);
+  return !search||saleSearchMatches(p,search)||saleSearchNormalize(companyName(p.companyId)).includes(saleSearchNormalize(search));
  });
  const order=new Map([...COMPANY_PROFILES.map((c,i)=>[c.id,i]),['legacy',999]]);
  matches.sort((a,b)=>(order.get(a.companyId||'legacy')??998)-(order.get(b.companyId||'legacy')??998)||String(productLabel(a)).localeCompare(String(productLabel(b)),'bn'));
