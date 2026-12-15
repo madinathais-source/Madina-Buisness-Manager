@@ -101,9 +101,9 @@ function renderCompanyWorkspace(companyId){
   const brand=companyId==='ss-hatim'?'HATIM':companyId==='ss-steeltech'?'STEELTECH':companyId==='ss-steelking'?'STEEL KING':companyId==='ss-grambangla'?'GRAM BANGLA':'PSP';
   const thicks=['0.4 MM','0.5 MM','0.6 MM','0.7 MM','0.8 MM','1 MM','1.2 MM','1.5 MM','2 MM','2.5 MM','3 MM'];
   const defs=[
-   ...['0.25','3/8','0.5','5/8','3/4','7/8','1','1.25','1.5','1.75','2','2.25','2.5','3','4'].map((size,i)=>({no:i+1,size,section:'SS Round Pipe',category:'SS Pipe / Round Pipe'})),
-   ...[['3/8 × 3/8','0.5 × 0.5','5/8 × 5/8','3/4 × 3/4','1 × 1','1.25 × 1.25','1.5 × 1.5','2 × 2','2.5 × 2.5','3 × 3'].map((size,i)=>({no:i+16,size,section:'SS Box Pipe',category:'SS Pipe / Box Pipe'})),
-   ...[['0.5 × 3/4','0.5 × 1','0.5 × 1.5','3/4 × 1.5','1 × 1.5','0.5 × 2','5/8 × 2.5','0.5 × 2.25','1 × 2','1.5 × 2.5','1 × 3','1.25 × 3','1.5 × 2','1 × 2.5','2 × 3','2 × 4','0.5 × 2.5','3 × 1.5'].map((size,i)=>({no:i+26,size,section:'SS Rectangular Pipe',category:'SS Pipe / Rectangular Pipe'}))]
+   ...['0.25','3/8','0.5','5/8','3/4','7/8','1','1.25','1.5','1.75','2','2.25','2.5','3','4'].map((size,i)=>({no:i+1,size,section:'SS Round Pipe'})),
+   ...['3/8 × 3/8','0.5 × 0.5','5/8 × 5/8','3/4 × 3/4','1 × 1','1.25 × 1.25','1.5 × 1.5','2 × 2','2.5 × 2.5','3 × 3'].map((size,i)=>({no:i+16,size,section:'SS Box Pipe'})),
+   ...['0.5 × 3/4','0.5 × 1','0.5 × 1.5','3/4 × 1.5','1 × 1.5','0.5 × 2','5/8 × 2.5','0.5 × 2.25','1 × 2','1.5 × 2.5','1 × 3','1.25 × 3','1.5 × 2','1 × 2.5','2 × 3','2 × 4','0.5 × 2.5','3 × 1.5'].map((size,i)=>({no:i+26,size,section:'SS Rectangular Pipe'}))
   ];
   const rowHtml=(d)=>{
    const matches=products.filter(p=>Number(p.sourceSerial)===d.no);
