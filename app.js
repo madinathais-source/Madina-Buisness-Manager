@@ -125,7 +125,7 @@ function renderCompanyWorkspace(companyId){
   }).join('');
   return '<section class="card pdf-price-section" data-pdf-page="'+esc(g.page)+'"><div class="row"><h3>'+esc(g.heading)+'</h3><span class="muted small">PDF পৃষ্ঠা: '+esc(g.page||'—')+'</span></div><div class="table-wrap"><table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div></section>';
  }).join('');
- host.innerHTML='<div class="row"><div><h2>'+esc(c.name)+'</h2><div class="muted small">'+esc(c.type)+' • PDF মূল্যতালিকার ক্রম ও আলাদা কোম্পানি হিসাব</div><div><b>মূল্যতালিকা: '+(companyId==='al-nikki'?'NIKKI ও NAXX':'MAXX ও ALFA')+'</b> • কার্যকর: 15-03-2026</div></div><button type="button" class="secondary right" data-jump="dashboard">← ড্যাশবোর্ড</button></div><div class="stats"><div class="stat"><small>PDF পণ্য-সারি</small><strong>'+products.length.toLocaleString('bn-BD')+'</strong></div><div class="stat"><small>মোট স্টক</small><strong>'+sum(products,'stock').toLocaleString('bn-BD')+'</strong></div><div class="stat"><small>ক্রয় মোট</small><strong>'+money(sum(purchases,'total'))+'</strong></div><div class="stat"><small>বিক্রয় মোট</small><strong>'+money(sum(sales,'total'))+'</strong></div></div><div class="actions" style="margin:12px 0"><button type="button" data-company-add-product="'+c.id+'">+ নতুন পণ্য যোগ</button><button type="button" data-company-action="purchase">এই কোম্পানির ক্রয়</button><button type="button" data-company-action="sale">এই কোম্পানির বিক্রয়</button><button type="button" class="secondary" data-company-print>মূল্যতালিকা প্রিন্ট</button><button type="button" class="secondary" data-company-export="'+c.id+'">CSV / Excel তালিকা</button></div><div class="card"><h3>PDF-এর মতো মূল্যতালিকা • Profile Name, Die No., Length ও প্রতিটি ফিনিশের আলাদা দাম</h3><div class="field" style="margin:10px 0"><label for="companyProductSearch">এই কোম্পানির পণ্য সার্চ করুন</label><input id="companyProductSearch" type="search" data-company-product-search placeholder="পণ্যের নাম, Die No., কোড বা তালিকার নাম লিখুন" value="'+esc(activeCompanySearch)+'"></div><div id="companyProductSearchCount" class="small muted" style="margin:6px 0">'+searchableProducts.length.toLocaleString('bn-BD')+' / '+products.length.toLocaleString('bn-BD')+'টি পণ্য</div></div>'+(groupHtml||'<div class="card empty">কোনো পণ্য মেলেনি।</div>')+'<div class="grid"><div class="card"><h3>ক্রয় ইতিহাস</h3><div class="table-wrap"><table><thead><tr><th>তারিখ</th><th>পণ্য</th><th>পরিমাণ</th><th>মোট</th></tr></thead><tbody>'+purchases.map(x=>'<tr><td>'+esc(x.date||'')+'</td><td>'+esc(x.productName||'')+'</td><td>'+Number(x.qty||0)+'</td><td>'+money(x.total)+'</td></tr>').join('')+'</tbody></table></div></div><div class="card"><h3>বিক্রয় ইতিহাস ও ভাউচার</h3><div class="table-wrap"><table><thead><tr><th>তারিখ</th><th>ইনভয়েস</th><th>কাস্টমার</th><th>মোট</th><th>বাকি</th><th>ভাউচার</th></tr></thead><tbody>'+sales.map(x=>'<tr><td>'+esc(x.date||'')+'</td><td>'+esc(x.invoice||'')+'</td><td>'+esc(x.customerName||'')+'</td><td>'+money(x.total)+'</td><td>'+money(x.due)+'</td><td><button type="button" class="secondary" data-company-voucher="'+x.id+'">WhatsApp</button></td></tr>').join('')+'</tbody></table></div></div></div>';
+ host.innerHTML='<div class="row"><div><h2>'+esc(c.name)+'</h2><div class="muted small">'+esc(c.type)+' • PDF মূল্যতালিকার ক্রম ও আলাদা কোম্পানি হিসাব</div><div><b>মূল্যতালিকা: '+(companyId==='al-nikki'?'NIKKI ও NAXX':companyId==='al-maxx'?'MAXX ও ALFA':'কোম্পানির নিজস্ব তালিকা')+'</b> • কার্যকর: 15-03-2026</div></div><button type="button" class="secondary right" data-jump="dashboard">← ড্যাশবোর্ড</button></div><div class="stats"><div class="stat"><small>PDF পণ্য-সারি</small><strong>'+products.length.toLocaleString('bn-BD')+'</strong></div><div class="stat"><small>মোট স্টক</small><strong>'+sum(products,'stock').toLocaleString('bn-BD')+'</strong></div><div class="stat"><small>ক্রয় মোট</small><strong>'+money(sum(purchases,'total'))+'</strong></div><div class="stat"><small>বিক্রয় মোট</small><strong>'+money(sum(sales,'total'))+'</strong></div></div><div class="actions" style="margin:12px 0"><button type="button" data-company-add-product="'+c.id+'">+ নতুন পণ্য যোগ</button><button type="button" data-company-action="purchase">এই কোম্পানির ক্রয়</button><button type="button" data-company-action="sale">এই কোম্পানির বিক্রয়</button><button type="button" class="secondary" data-company-print>মূল্যতালিকা প্রিন্ট</button><button type="button" class="secondary" data-company-export="'+c.id+'">CSV / Excel তালিকা</button></div><div class="card"><h3>PDF-এর মতো মূল্যতালিকা • Profile Name, Die No., Length ও প্রতিটি ফিনিশের আলাদা দাম</h3><div class="field" style="margin:10px 0"><label for="companyProductSearch">এই কোম্পানির পণ্য সার্চ করুন</label><input id="companyProductSearch" type="search" data-company-product-search placeholder="পণ্যের নাম, Die No., কোড বা তালিকার নাম লিখুন" value="'+esc(activeCompanySearch)+'"></div><div id="companyProductSearchCount" class="small muted" style="margin:6px 0">'+searchableProducts.length.toLocaleString('bn-BD')+' / '+products.length.toLocaleString('bn-BD')+'টি পণ্য</div></div>'+(groupHtml||'<div class="card empty">কোনো পণ্য মেলেনি।</div>')+'<div class="grid"><div class="card"><h3>ক্রয় ইতিহাস</h3><div class="table-wrap"><table><thead><tr><th>তারিখ</th><th>পণ্য</th><th>পরিমাণ</th><th>মোট</th></tr></thead><tbody>'+purchases.map(x=>'<tr><td>'+esc(x.date||'')+'</td><td>'+esc(x.productName||'')+'</td><td>'+Number(x.qty||0)+'</td><td>'+money(x.total)+'</td></tr>').join('')+'</tbody></table></div></div><div class="card"><h3>বিক্রয় ইতিহাস ও ভাউচার</h3><div class="table-wrap"><table><thead><tr><th>তারিখ</th><th>ইনভয়েস</th><th>কাস্টমার</th><th>মোট</th><th>বাকি</th><th>ভাউচার</th></tr></thead><tbody>'+sales.map(x=>'<tr><td>'+esc(x.date||'')+'</td><td>'+esc(x.invoice||'')+'</td><td>'+esc(x.customerName||'')+'</td><td>'+money(x.total)+'</td><td>'+money(x.due)+'</td><td><button type="button" class="secondary" data-company-voucher="'+x.id+'">WhatsApp</button></td></tr>').join('')+'</tbody></table></div></div></div>';
 }
 document.body.addEventListener('input',e=>{
  const input=e.target.closest('[data-company-product-search]');if(!input)return;
@@ -337,13 +337,13 @@ $('productForm').onsubmit=e=>{e.preventDefault();let pid=$('pId').value,old=db.p
 async function repairAllCompanyPriceCatalogs(options={}){
  const automatic=!!options.automatic;
  db.settings=db.settings||{};
- if(db.settings.companyCatalogRepairV3?.completedAt)return db.settings.companyCatalogRepairV3;
+ if(db.settings.companyCatalogRepairV4?.completedAt)return db.settings.companyCatalogRepairV4;
  if(automatic&&(!currentUser||!navigator.onLine))return null;
  const btn=document.querySelector('[data-repair-company-catalogs]');
  const status=$('companyCatalogRepairStatus');
  const say=message=>{if(status)status.textContent=message};
  if(btn){btn.disabled=true;btn.textContent='দাম তালিকা যাচাই হচ্ছে…'}
- say('Nikki ও Hatim-এর মূল্যতালিকা যাচাই হচ্ছে…');
+ say('Nikki/NAXX ও MAXX/ALFA এবং Hatim-এর মূল্যতালিকা যাচাই হচ্ছে…');
  try{
   const [alRes,ssRes]=await Promise.all([
    fetch('./price-list-2026-03-15.json.gz.b64',{cache:'no-store'}),
@@ -362,9 +362,9 @@ async function repairAllCompanyPriceCatalogs(options={}){
   const validRows=alList.rows.filter(r=>r&&String(r.name||'').trim()&&Array.isArray(r.prices)&&r.prices.length>=3&&r.prices.length<=5&&r.dieNo!==undefined&&r.dieNo!==null&&String(r.length??'').trim());
   if(validRows.length<300)throw new Error('অ্যালুমিনিয়াম তালিকার পণ্যসংখ্যা যাচাই হয়নি; পাওয়া গেছে '+validRows.length+'টি। কোনো পরিবর্তন করা হয়নি।');
   if(!ssData.rows.some(r=>Array.isArray(r.prices)&&r.prices.some(v=>Number(v)>0)))throw new Error('SS 201 তালিকায় বৈধ ক্রয়মূল্য পাওয়া যায়নি');
-  const alTargets=COMPANY_PROFILES.filter(c=>['al-kai','al-altech','al-chunghua','al-nikki','al-maxx'].includes(c.id));
+  const alTargets=COMPANY_PROFILES.filter(c=>['al-nikki','al-maxx'].includes(c.id));
   const ssTargets=COMPANY_PROFILES.filter(c=>['ss-steeltech','ss-hatim','ss-steelking','ss-grambangla','ss-psp'].includes(c.id));
-  if(alTargets.length!==5||ssTargets.length!==5)throw new Error('অ্যালুমিনিয়াম/SS কোম্পানির প্রোফাইল অসম্পূর্ণ');
+  if(alTargets.length!==2||ssTargets.length!==5)throw new Error('Nikki/Maxx Aluminium বা SS কোম্পানির প্রোফাইল অসম্পূর্ণ');
   const additions=[],existingSku=new Map();
   db.products.forEach(p=>{if(p.sku)existingSku.set((p.companyId||'legacy')+'|'+p.sku,p)});
   const colors={3:['Silver','Bronze','S.S/Black'],4:['Silver','Bronze','S.S/Black','Powder Coated'],5:['Silver','Bronze','S.S/Black','Powder Coated','Woodtech']};
@@ -390,17 +390,17 @@ async function repairAllCompanyPriceCatalogs(options={}){
   if(additions.length)db.products.push(...additions);
   const completedAt=new Date().toISOString();
   db.settings.priceList20260315CompanyImportAt=db.settings.priceList20260315CompanyImportAt||completedAt;
-  db.settings.priceList20260315Source='Nikki/NAXX; same purchase-price catalog in 5 Aluminium companies';
+  db.settings.priceList20260315Source='Nikki/NAXX in Nikki company; same PDF prices under MAXX/ALFA in Maxx company';
   db.settings.ssPipe201CompanyImportAt=db.settings.ssPipe201CompanyImportAt||completedAt;
   db.settings.ssPipe201PurchaseImportedAt=db.settings.ssPipe201PurchaseImportedAt||completedAt;
   db.settings.ssPipe201PurchaseSource='Hatim SS 201; same purchase-price catalog in 5 SS companies';
-  db.settings.companyCatalogRepairV3={completedAt,aluminiumAdded:alAdded,aluminiumUpdated:alUpdated,ssAdded,ssUpdated,aluminiumRows:validRows.length,ssRows:ssData.rows.length};
+  db.settings.companyCatalogRepairV4={completedAt,aluminiumAdded:alAdded,aluminiumUpdated:alUpdated,ssAdded,ssUpdated,aluminiumRows:validRows.length,ssRows:ssData.rows.length,aluminiumCompanies:['al-nikki','al-maxx']};
   save();renderProducts();renderCompanyExportButtons();
-  const result=db.settings.companyCatalogRepairV3;
-  const message='সম্পন্ন: Aluminium '+alAdded+'টি নতুন / '+alUpdated+'টি ক্রয়মূল্য হালনাগাদ; SS '+ssAdded+'টি নতুন / '+ssUpdated+'টি ক্রয়মূল্য হালনাগাদ। নতুন পণ্যের স্টক ০; পুরোনো স্টক, বিক্রয়মূল্য ও লেনদেন অক্ষত।';
+  const result=db.settings.companyCatalogRepairV4;
+  const message='সম্পন্ন: Nikki ও Maxx Aluminium-এ '+alAdded+'টি নতুন / '+alUpdated+'টি ক্রয়মূল্য হালনাগাদ; SS '+ssAdded+'টি নতুন / '+ssUpdated+'টি ক্রয়মূল্য হালনাগাদ। নতুন পণ্যের স্টক ০; পুরোনো স্টক, বিক্রয়মূল্য ও লেনদেন অক্ষত।';
   say(message);if(!automatic)alert(message);console.info('Company catalog repair completed',result);return result;
  }catch(err){console.error('Company catalog repair failed:',err);say('মূল্যতালিকা সাজানো যায়নি: '+(err.message||err)+'। কোনো আংশিক পরিবর্তন সংরক্ষণ করা হয়নি।');if(!automatic)alert('মূল্যতালিকা সাজানো যায়নি: '+(err.message||err));return null}
- finally{if(btn){btn.disabled=false;btn.textContent='সব Aluminium ও SS কোম্পানিতে একই মূল্যতালিকা সাজান'}}
+ finally{if(btn){btn.disabled=false;btn.textContent='Nikki ও Maxx Aluminium এবং SS মূল্যতালিকা সাজান'}}
 }
 
 
