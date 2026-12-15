@@ -1,4 +1,4 @@
-const CACHE_NAME='madina-manager-v38';
+const CACHE_NAME='madina-manager-v39';
 const CORE=['./','./index.html','./app.js?v=20261215-thickness-price','./manifest.webmanifest','./icon.svg','./price-list-2026-03-15.json.gz.b64','./ss-pipe-purchase-prices-2026.json','./order.html'];
 const EXTERNAL=[
  'https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js',
