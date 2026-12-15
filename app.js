@@ -97,6 +97,31 @@ function renderCompanyWorkspace(companyId){
   host.innerHTML='<div class="row"><div><h2>'+esc(c.name)+'</h2><div class="muted small">Aluminium • খালি মূল্যতালিকা ফরম্যাট</div></div><button type="button" class="secondary right" data-jump="dashboard">← ড্যাশবোর্ড</button></div><div class="card"><div class="actions"><button type="button" data-company-add-product="'+c.id+'">+ এই কোম্পানিতে পণ্য যোগ</button></div><h3>কোম্পানির মূল্যতালিকা • ফরম্যাট</h3><div class="table-wrap"><table><thead><tr><th>Sl. No.</th><th>Die No.</th><th>Profile Name</th><th>Length</th><th>Silver</th><th>Bronze</th><th>S.S/Black</th><th>Powder Coated</th><th>Woodtech</th></tr></thead><tbody><tr><td colspan="9" class="empty">শুধু ফরম্যাট প্রস্তুত। কোনো পণ্যের নাম বা মূল্য যোগ করা হয়নি।</td></tr></tbody></table></div></div>';
   return;
  }
+ if(products.some(p=>p.catalogSource==='SS 201 Pipe Price List 2026')){
+  const brand=companyId==='ss-hatim'?'HATIM':companyId==='ss-steeltech'?'STEELTECH':companyId==='ss-steelking'?'STEEL KING':companyId==='ss-grambangla'?'GRAM BANGLA':'PSP';
+  const thicks=['0.4 MM','0.5 MM','0.6 MM','0.7 MM','0.8 MM','1 MM','1.2 MM','1.5 MM','2 MM','2.5 MM','3 MM'];
+  const defs=[
+   ...[['0.25','3/8','0.5','5/8','3/4','7/8','1','1.25','1.5','1.75','2','2.25','2.5','3','4'].map((size,i)=>({no:i+1,size,section:'SS Round Pipe',category:'SS Pipe / Round Pipe'}))],
+   ...[['3/8 × 3/8','0.5 × 0.5','5/8 × 5/8','3/4 × 3/4','1 × 1','1.25 × 1.25','1.5 × 1.5','2 × 2','2.5 × 2.5','3 × 3'].map((size,i)=>({no:i+16,size,section:'SS Box Pipe',category:'SS Pipe / Box Pipe'}))],
+   ...[['0.5 × 3/4','0.5 × 1','0.5 × 1.5','3/4 × 1.5','1 × 1.5','0.5 × 2','5/8 × 2.5','0.5 × 2.25','1 × 2','1.5 × 2.5','1 × 3','1.25 × 3','1.5 × 2','1 × 2.5','2 × 3','2 × 4','0.5 × 2.5','3 × 1.5'].map((size,i)=>({no:i+26,size,section:'SS Rectangular Pipe',category:'SS Pipe / Rectangular Pipe'}))]
+  ];
+  const rowHtml=(d)=>{
+   const matches=products.filter(p=>Number(p.sourceSerial)===d.no);
+   const title=brand+' SS '+(d.section==='SS Round Pipe'?'Round Pipe ':d.section==='SS Box Pipe'?'Box Pipe ':'Rectangular Pipe ')+d.size;
+   const found=matches.some(p=>[p.name,p.size,p.sku,p.dieNo,p.thickness,p.category].filter(Boolean).join(' ').toLocaleLowerCase('bn-BD').includes(searchTerm));
+   if(searchTerm&&!found&&!title.toLocaleLowerCase('bn-BD').includes(searchTerm))return '';
+   const byThickness=new Map(matches.map(p=>[String(p.thickness||'').replace('1.0 MM','1 MM'),p]));
+   return '<tr><td>'+d.no+'</td><td>'+esc(d.size)+'</td><td><b>'+esc(title)+'</b></td>'+thicks.map(t=>{const p=byThickness.get(t);return '<td class="num">'+(p&&Number(p.cost)>0?Number(p.cost).toLocaleString('en-IN'):'')+'</td>'}).join('')+'</tr>';
+  };
+  const sections=['SS Round Pipe','SS Box Pipe','SS Rectangular Pipe'];
+  const tables=sections.map(section=>{
+   const rows=defs.filter(d=>d.section===section).map(rowHtml).filter(Boolean).join('');
+   if(!rows)return '';
+   return '<section class="card pdf-price-section"><h3>'+esc(brand+' S.S PIPE • '+section+' • 201 Grade Price List 2026')+'</h3><div class="table-wrap"><table><thead><tr><th>Type SL No</th><th>No / Dia</th><th>পণ্যের নাম</th>'+thicks.map(t=>'<th>'+esc(t)+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div></section>';
+  }).join('');
+  host.innerHTML='<div class="row"><div><h2>'+esc(c.name)+'</h2><div class="muted small">SS • 201 Grade • PDF-এর সিরিয়াল ও মাপ অনুসারে মূল্যতালিকা</div><b>'+esc(brand)+' S.S PIPE — Price List 2026</b><div class="muted small">সব দাম ক্রয়মূল্য (Cost) হিসেবে সংরক্ষিত।</div></div><button type="button" class="secondary right" data-jump="dashboard">← ড্যাশবোর্ড</button></div><div class="stats"><div class="stat"><small>PDF সিরিয়াল</small><strong>43</strong></div><div class="stat"><small>দামসহ পণ্য ভ্যারিয়েন্ট</small><strong>'+products.length.toLocaleString('bn-BD')+'</strong></div><div class="stat"><small>মোট স্টক</small><strong>'+sum(products,'stock').toLocaleString('bn-BD')+'</strong></div><div class="stat"><small>ক্রয় মোট</small><strong>'+money(sum(purchases,'total'))+'</strong></div></div><div class="actions" style="margin:12px 0"><button type="button" data-company-add-product="'+c.id+'">+ নতুন পণ্য যোগ</button><button type="button" data-company-action="purchase">এই কোম্পানির ক্রয়</button><button type="button" data-company-action="sale">এই কোম্পানির বিক্রয়</button><button type="button" class="secondary" data-company-print>মূল্যতালিকা প্রিন্ট</button><button type="button" class="secondary" data-company-export="'+c.id+'">CSV / Excel তালিকা</button></div><div class="card"><label for="companyProductSearch">এই কোম্পানির পণ্য সার্চ করুন</label><input id="companyProductSearch" type="search" data-company-product-search placeholder="সিরিয়াল, মাপ বা পণ্যের নাম লিখুন" value="'+esc(activeCompanySearch)+'"><div id="companyProductSearchCount" class="small muted">'+searchableProducts.length.toLocaleString('bn-BD')+' / '+products.length.toLocaleString('bn-BD')+'টি ভ্যারিয়েন্ট</div></div>'+tables+'<div class="grid"><div class="card"><h3>ক্রয় ইতিহাস</h3><div class="table-wrap"><table><thead><tr><th>তারিখ</th><th>পণ্য</th><th>পরিমাণ</th><th>মোট</th></tr></thead><tbody>'+purchases.map(x=>'<tr><td>'+esc(x.date||'')+'</td><td>'+esc(x.productName||'')+'</td><td>'+Number(x.qty||0)+'</td><td>'+money(x.total)+'</td></tr>').join('')+'</tbody></table></div></div><div class="card"><h3>বিক্রয় ইতিহাস</h3><div class="table-wrap"><table><thead><tr><th>তারিখ</th><th>ইনভয়েস</th><th>কাস্টমার</th><th>মোট</th><th>বাকি</th></tr></thead><tbody>'+sales.map(x=>'<tr><td>'+esc(x.date||'')+'</td><td>'+esc(x.invoice||'')+'</td><td>'+esc(x.customerName||'')+'</td><td>'+money(x.total)+'</td><td>'+money(x.due)+'</td></tr>').join('')+'</tbody></table></div></div></div>';
+  return;
+ }
  const groups=[],groupMap=new Map();
  searchableProducts.forEach(p=>{
   const dim=String(p.family||'').match(/-\s*(\d+\s*mm)$/i);
