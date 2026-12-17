@@ -114,7 +114,8 @@ function renderCompanyWorkspace(companyId){
     if(!variants.length)return '<td class="muted">—</td>';
     return '<td>'+variants.map(v=>{
      const labels=Array.isArray(v.priceLabels)?v.priceLabels:[];
-     return labels.map(label=>{
+     const editButton='<div style="margin:4px 0 8px"><button type="button" class="secondary" data-company-edit-product="'+esc(v.id)+'" style="padding:5px 8px">নাম / ভ্যারিয়েন্ট সম্পাদনা</button></div>';
+     return editButton+labels.map(label=>{
       const key=[String(v.thickness||'STD').trim(),String(v.length||v.size||'STD').trim(),String(label).trim()].join('::');
       const legacy=v.finishStocks&&typeof v.finishStocks==='object'?v.finishStocks[label]:undefined;
       const qty=Number(v.variantStocks?.[key]??legacy??0);
