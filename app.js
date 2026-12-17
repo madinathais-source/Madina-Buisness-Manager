@@ -471,7 +471,7 @@ $('productForm').onsubmit=e=>{e.preventDefault();let pid=$('pId').value,old=db.p
 async function repairAllCompanyPriceCatalogs(options={}){
  const automatic=!!options.automatic;
  db.settings=db.settings||{};
- if(!options.force&&db.settings.companyCatalogExclusionV8?.completedAt)return db.settings.companyCatalogExclusionV8;
+ if(!options.force&&db.settings.companyCatalogRepairV5?.completedAt)return db.settings.companyCatalogRepairV5;
  if(automatic&&(!currentUser||!navigator.onLine))return null;
  const btn=document.querySelector('[data-repair-company-catalogs]');
  const status=$('companyCatalogRepairStatus');
