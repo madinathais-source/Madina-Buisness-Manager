@@ -457,10 +457,10 @@ async function repairAllCompanyPriceCatalogs(options={}){
   const isExcludedNikkiMaxxProduct=p=>{
    if(!['al-nikki','al-maxx'].includes(String(p?.companyId||'')))return false;
    const fields=[p.name,p.family,p.profileName,p.thickness,p.spec,p.sourceSection,p.category,p.catalogName,p.sku].map(v=>String(v??'')).join(' ');
-   if(/round[\\s_-]*pipe|রাউন্ড[\\s_-]*পাইপ|গোল[\\s_-]*পাইপ/i.test(fields))return true;
+   if(/round[\s_-]*pipe|রাউন্ড[\s_-]*পাইপ|গোল[\s_-]*পাইপ/i.test(fields))return true;
    const thickness=String(p.thickness??'').toLowerCase().replace(/[^0-9.]/g,'');
-   if(/^(1\\.2|1\\.20|1\\.5|1\\.50)$/.test(thickness))return true;
-   return /(?:^|[^0-9])1\\.(?:20?|50?)\\s*(?:m\\.?\\s*m\\.?|mm)(?:$|[^0-9])/i.test(fields);
+   if(/^(1\.2|1\.20|1\.5|1\.50)$/.test(thickness))return true;
+   return /(?:^|[^0-9])1\.(?:20?|50?)\s*(?:m\.?\s*m\.?|mm)(?:$|[^0-9])/i.test(fields);
   };
  if(!options.force&&db.settings.companyCatalogExclusionV8?.completedAt)return db.settings.companyCatalogExclusionV8;
  if(automatic&&(!currentUser||!navigator.onLine))return null;
