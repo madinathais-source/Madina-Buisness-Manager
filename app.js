@@ -479,7 +479,7 @@ async function repairAllCompanyPriceCatalogs(options={}){
   const seenPdfRows=new Set();
   const validRows=alList.rows.filter(r=>r&&String(r.name||'').trim()&&Array.isArray(r.prices)&&r.prices.length>=3&&r.prices.length<=5&&r.dieNo!==undefined&&r.dieNo!==null&&String(r.length??'').trim()).filter(r=>{
    const identity=[r.brand,r.sourcePage,r.sourceIndex,r.serial,r.dieNo,r.name,r.length,r.thickness,r.sourceSection||r.category,(r.prices||[]).join(',')].map(v=>String(v??'').toLocaleLowerCase().replace(/[\s._-]+/g,' ').trim()).join('|');
-   if(seenPdfRows.has(identity))return false;seenPdfRows.add(identity);return true;
+   if(seenPdfRows.has(identity))return false;seenPdfRows.add(identity);const exclusionText=[r.name,r.thickness,r.sourceSection,r.category].map(v=>String(v??'')).join(' ');if(/round\\s*pipe|রাউন্ড\\s*পাইপ|গোল\\s*পাইপ/i.test(exclusionText))return false;if(/(?:^|[^0-9])1\\.2(?:0)?\\s*(?:m\\.?\\s*m\\.?|mm)(?:$|[^0-9])/i.test(exclusionText)||/(?:^|[^0-9])1\\.5(?:0)?\\s*(?:m\\.?\\s*m\\.?|mm)(?:$|[^0-9])/i.test(exclusionText))return false;return true;
   });
   if(validRows.length<300)throw new Error('অ্যালুমিনিয়াম তালিকার পণ্যসংখ্যা যাচাই হয়নি; পাওয়া গেছে '+validRows.length+'টি। কোনো পরিবর্তন করা হয়নি।');
   if(!ssData.rows.some(r=>Array.isArray(r.prices)&&r.prices.some(v=>Number(v)>0)))throw new Error('SS 201 তালিকায় বৈধ ক্রয়মূল্য পাওয়া যায়নি');
