@@ -106,7 +106,7 @@ th{background:#edf5ff;color:#284c75}
 <div class="footer">মদিনা থাই অ্যালুমিনিয়াম এন্ড এস এস গ্যালারি • Madina Business Manager</div>
 </main></div></div>
 <div class="modal" id="scanner"><div class="modalbox"><div class="row"><h3>বারকোড স্ক্যানার</h3><button class="secondary right" id="closeScanner">বন্ধ</button></div><video id="video" autoplay playsinline style="width:100%;border-radius:10px;background:#111"></video><p class="muted small">ক্যামেরা অনুমতি দিন এবং বারকোডটি ফ্রেমে ধরুন। HTTPS বা localhost প্রয়োজন হতে পারে।</p></div></div>
-<div class="modal" id="invoiceModal"><div class="modalbox" id="invoicePrint"><div class="row"><h3>বিক্রয় ইনভয়েস</h3><button class="secondary right no-print" onclick="document.getElementById('invoiceModal').classList.remove('show')">বন্ধ</button></div><div class="no-print" style="display:flex;gap:8px;align-items:center;margin:8px 0"><label for="invoiceSize">প্রিন্ট সাইজ</label><select id="invoiceSize"><option value="a4">A4</option><option value="thermal80">থার্মাল ৮০ মিমি</option><option value="thermal58">থার্মাল ৫৮ মিমি</option></select></div><div id="invoiceContent"></div><button class="no-print" onclick="window.print()">প্রিন্ট / PDF</button></div></div>
+<div class="modal" id="invoiceModal"><div class="modalbox" id="invoicePrint"><div class="row"><h3>বিক্রয় ইনভয়েস</h3><button class="secondary right no-print" onclick="document.getElementById('invoiceModal').classList.remove('show')">বন্ধ</button></div><div class="no-print" style="display:flex;gap:8px;align-items:center;margin:8px 0"><label for="invoiceSize">প্রিন্ট সাইজ</label><select id="invoiceSize"><option value="a4">A4</option><option value="thermal80">থার্মাল ৮০ মিমি</option><option value="thermal58">থার্মাল ৫৮ মিমি</option></select></div><div id="invoiceContent"></div><div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="secondary" id="invoiceShareBtn">অনলাইনে শেয়ার</button><button type="button" class="secondary" id="invoiceCopyBtn">অফলাইনে কপি</button><button type="button" onclick="window.print()">প্রিন্ট / PDF</button></div></div></div>
 <script>
 window.addEventListener('error',function(e){
   var m=document.getElementById('loginMessage');
@@ -117,4 +117,4 @@ window.addEventListener('unhandledrejection',function(e){
   if(m){var r=e.reason;m.textContent='ওয়েবসাইটের স্ক্রিপ্ট সমস্যা: '+(r&&r.message?r.message:String(r||'অজানা ত্রুটি'));}
 });
 </script>
-<script src="./app.js?v=20261221-sale-feet-quantity-v1" defer></script></body></html>
+<script src="./app.js?v=20261221-invoice-fix-v2" defer></script></body></html>
