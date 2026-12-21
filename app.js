@@ -687,11 +687,17 @@ $('saleForm').onsubmit=e=>{
  }
  const overallDiscountPercent=Math.min(100,Math.max(0,Number($('saleDiscount').value||0))),subtotal=lines.reduce((n,x)=>n+Number(x.subtotal||0),0),itemDiscountTotal=lines.reduce((n,x)=>n+Number(x.subtotal||0)*Math.min(100,Math.max(0,Number(x.discountPercent||0)))/100,0),afterItems=subtotal-itemDiscountTotal,overallDiscountAmount=afterItems*overallDiscountPercent/100,discountAmount=itemDiscountTotal+overallDiscountAmount,total=subtotal-discountAmount,paid=+$('salePaid').value;
  if(paid>total)return alert('জমার টাকা মোটের চেয়ে বেশি');
+ const stockNeeds=new Map();
  for(const line of lines){
   const p=db.products.find(x=>x.id===line.productId);
   if(!p)return alert('পণ্য পাওয়া যায়নি: '+line.productName);
-  const available=line.finishLabel?getAluminiumFinishStock(p,line.finishLabel):Number(p.stock||0);
-  if(line.baseQty>available)return alert(line.productName+' — পর্যাপ্ত স্টক নেই। বর্তমান স্টক: '+available);
+  const key=String(line.productId)+'::'+String(line.finishLabel||'');
+  const item=stockNeeds.get(key)||{product:p,line,qty:0};
+  item.qty+=Number(line.baseQty)||0;stockNeeds.set(key,item);
+ }
+ for(const item of stockNeeds.values()){
+  const available=item.line.finishLabel?getAluminiumFinishStock(item.product,item.line.finishLabel):Number(item.product.stock||0);
+  if(item.qty>available)return alert(item.line.productName+' — পর্যাপ্ত স্টক নেই। প্রয়োজন: '+item.qty+'; বর্তমান স্টক: '+available);
  }
  const customer=db.customers.find(c=>c.id===$('saleCustomer').value),invoice='MBM-'+Date.now().toString().slice(-8),records=[];
  lines.forEach(line=>{
