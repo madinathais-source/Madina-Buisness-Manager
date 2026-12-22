@@ -725,39 +725,29 @@ function showInvoice(s){
  $('invoiceModal').classList.add('show');
 }
 
-async function createInvoicePdf(){
+async function createInvoiceImage(){
  if(!activeInvoiceData)throw new Error('ইনভয়েস পাওয়া যায়নি।');
- if(typeof html2canvas!=='function'||!window.jspdf?.jsPDF)throw new Error('PDF লাইব্রেরি লোড হয়নি। ইন্টারনেট সংযোগ দিয়ে আবার চেষ্টা করুন অথবা প্রিন্ট / PDF ব্যবহার করুন।');
+ if(typeof html2canvas!=='function')throw new Error('ইনভয়েস ছবি তৈরির লাইব্রেরি লোড হয়নি। ইন্টারনেট সংযোগ দিয়ে আবার চেষ্টা করুন।');
  const target=$('invoiceContent');
  const canvas=await html2canvas(target,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:Math.max(target.scrollWidth,800)});
- const {jsPDF}=window.jspdf,doc=new jsPDF('p','mm','a4'),pageW=210,pageH=297;
- const pagePx=Math.floor(canvas.width*pageH/pageW);
- let y=0,page=0;
- while(y<canvas.height){
-  const slice=document.createElement('canvas');slice.width=canvas.width;slice.height=Math.min(pagePx,canvas.height-y);
-  const ctx=slice.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,slice.width,slice.height);ctx.drawImage(canvas,0,y,canvas.width,slice.height,0,0,canvas.width,slice.height);
-  if(page)doc.addPage();
-  const h=slice.height*pageW/canvas.width;
-  doc.addImage(slice.toDataURL('image/png'),'PNG',0,0,pageW,h,undefined,'FAST');
-  y+=slice.height;page++;
- }
- return doc.output('blob');
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+ if(!blob)throw new Error('ইনভয়েস ছবি তৈরি করা যায়নি।');
+ return blob;
 }
 $('invoiceShareBtn')?.addEventListener('click',async()=>{
  if(!activeInvoiceData)return;
- const s=activeInvoiceData,filename='Madina-Invoice-'+String(s.invoice||'invoice').replace(/[^a-z0-9-_]/gi,'-')+'.pdf';
- const btn=$('invoiceShareBtn'),old=btn.textContent;btn.disabled=true;btn.textContent='PDF তৈরি হচ্ছে...';
+ const s=activeInvoiceData,filename='Madina-Invoice-'+String(s.invoice||'invoice').replace(/[^a-z0-9-_]/gi,'-')+'.png';
+ const btn=$('invoiceShareBtn'),old=btn.textContent;btn.disabled=true;btn.textContent='ইনভয়েস ছবি তৈরি হচ্ছে...';
  try{
-  const blob=await createInvoicePdf(),file=new File([blob],filename,{type:'application/pdf'});
-  const msg='মদিনা থাই অ্যালুমিনিয়াম এন্ড এস এস গ্যালারি\\nইনভয়েস: '+(s.invoice||'')+'\\nকাস্টমার: '+(s.customerName||'—');
-  if(navigator.canShare?.({files:[file]})&&navigator.share){
+  const blob=await createInvoiceImage(),file=new File([blob],filename,{type:'image/png'});
+  const msg='মদিনা থাই অ্যালুমিনিয়াম এন্ড এস এস গ্যালারি | ইনভয়েস: '+(s.invoice||'')+' | কাস্টমার: '+(s.customerName||'—');
+  if(navigator.share&&navigator.canShare?.({files:[file]})){
    await navigator.share({title:'Invoice '+(s.invoice||''),text:msg,files:[file]});
   }else{
    const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-   window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank','noopener');
-   alert('ইনভয়েস PDF ডাউনলোড হয়েছে। WhatsApp-এ কাস্টমার খুললে Attach থেকে Downloads ফোল্ডারের PDF ফাইলটি যুক্ত করে পাঠান।');
+   alert('বর্ডারসহ ইনভয়েসের ছবি ডাউনলোড হয়েছে। WhatsApp খুলে Attach → Gallery/Photos থেকে ছবিটি নির্বাচন করে পাঠান। শুধু লেখাটি পাঠালে ইনভয়েসের ডিজাইন দেখা যাবে না।');
   }
- }catch(err){if(err?.name!=='AbortError')alert(err?.message||'PDF শেয়ার করা যায়নি। প্রিন্ট / PDF অপশন ব্যবহার করুন।')}
+ }catch(err){if(err?.name!=='AbortError')alert(err?.message||'ইনভয়েস শেয়ার করা যায়নি। ছবি ডাউনলোড করে WhatsApp-এ যুক্ত করুন।')}
  finally{btn.disabled=false;btn.textContent=old}
 });
 $('invoiceCopyBtn')?.addEventListener('click',async()=>{if(!activeInvoiceData)return;const s=activeInvoiceData,items=Array.isArray(s.items)?s.items:[s];const msg=['Invoice: '+(s.invoice||''),'Date: '+(s.date||''),...items.map(x=>(x.productName||'Product')+' — '+x.qty+' '+(x.unit||'')+' — '+money(x.total??x.subtotal)),'Total: '+money(s.total),'Paid: '+money(s.paid),'Due: '+money(s.due)].join(String.fromCharCode(10));try{await navigator.clipboard.writeText(msg);alert('Invoice copied. You can send it later.')}catch{alert('Clipboard unavailable. Use Print / PDF.')}});
