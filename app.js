@@ -730,16 +730,16 @@ async function createInvoiceCanvas(){
  if(typeof html2canvas!=='function')throw new Error('ইনভয়েস ছবি তৈরির লাইব্রেরি লোড হয়নি। ইন্টারনেট সংযোগ দিয়ে আবার চেষ্টা করুন।');
  const target=$('invoiceContent'),clone=target.cloneNode(true),invoice=clone.querySelector('.madina-invoice')||clone.firstElementChild||clone;
  const stage=document.createElement('div');stage.setAttribute('aria-hidden','true');
- stage.style.cssText='position:fixed;left:-20000px;top:0;width:1600px;max-width:none;background:#fff;z-index:-1;overflow:visible;';
- clone.style.cssText='display:block;width:1600px;max-width:none;min-width:1600px;margin:0;background:#fff;overflow:visible;';
- invoice.style.cssText+=';width:1600px;max-width:none;min-width:1600px;box-sizing:border-box;font-size:19px;padding:30px;border:4px solid #244d3b;border-radius:18px;background:#fff;color:#17251f;';
+ stage.style.cssText='position:fixed;left:-12000px;top:0;width:1200px;max-width:none;background:#fff;z-index:2147483000;overflow:visible;';
+ clone.style.cssText='display:block;width:1200px;max-width:none;min-width:1200px;margin:0;background:#fff;overflow:visible;';
+ invoice.style.cssText+=';width:1200px;max-width:none;min-width:1200px;box-sizing:border-box;font-size:17px;padding:24px;border:4px solid #244d3b;border-radius:18px;background:#fff;color:#17251f;';
  invoice.querySelectorAll('table').forEach(el=>{el.style.width='100%';el.style.tableLayout='auto';});
- invoice.querySelectorAll('th,td').forEach(el=>{el.style.fontSize='17px';el.style.padding='13px 10px';el.style.border='2px solid #667d70';});
- invoice.querySelectorAll('.inv-head h2').forEach(el=>el.style.fontSize='34px');
+ invoice.querySelectorAll('th,td').forEach(el=>{el.style.fontSize='15px';el.style.padding='10px 8px';el.style.border='2px solid #667d70';});
+ invoice.querySelectorAll('.inv-head h2').forEach(el=>el.style.fontSize='30px');
  stage.appendChild(clone);document.body.appendChild(stage);
  try{
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  const canvas=await html2canvas(invoice,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:1800,windowHeight:Math.max(invoice.scrollHeight,1200),scrollX:0,scrollY:0});
+  const canvas=await html2canvas(invoice,{scale:1.5,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:1300,windowHeight:Math.max(invoice.scrollHeight,1000),scrollX:0,scrollY:0});
   if(!canvas.width||!canvas.height)throw new Error('ইনভয়েসের ছবি তৈরি করা যায়নি।');
   return canvas;
  }finally{stage.remove();}
@@ -759,10 +759,14 @@ async function createInvoicePdf(canvas){
  return pdf.output('blob');
 }
 async function shareInvoiceFile(blob,filename,mime){
+ if(!blob||!blob.size)throw new Error('ইনভয়েস ফাইল তৈরি হয়নি। আবার চেষ্টা করুন।');
  const file=new File([blob],filename,{type:mime}),s=activeInvoiceData||{},msg='মদিনা থাই অ্যালুমিনিয়াম এন্ড এস এস গ্যালারি | ইনভয়েস: '+(s.invoice||'')+' | কাস্টমার: '+(s.customerName||'—');
- if(navigator.share&&navigator.canShare?.({files:[file]})){await navigator.share({title:'Invoice '+(s.invoice||''),text:msg,files:[file]});return}
- const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
- alert('ফাইলটি ডাউনলোড হয়েছে। এখন ফোনের Gallery/Files থেকে WhatsApp, Messenger, Facebook, Gmail বা অন্য অ্যাপে সংযুক্ত করে পাঠান।');
+ if(navigator.share&&navigator.canShare?.({files:[file]})){
+  try{await navigator.share({title:'Invoice '+(s.invoice||''),text:msg,files:[file]});return}
+  catch(err){if(err?.name==='AbortError')throw err;console.warn('Invoice share sheet unavailable; downloading instead:',err)}
+ }
+ const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=filename;link.style.display='none';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ alert('শেয়ার অপশন চালু হয়নি, তাই ইনভয়েস ফাইলটি ডাউনলোড করা হয়েছে। ফোনের Files/Downloads থেকে ফাইলটি WhatsApp, Messenger, Facebook বা Gmail-এ পাঠান।');
 }
 async function runInvoiceExport(kind){
  const btn=$(kind==='pdf'?'invoicePdfBtn':'invoiceShareBtn');if(!activeInvoiceData)return;
