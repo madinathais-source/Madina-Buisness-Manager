@@ -729,7 +729,7 @@ async function createInvoiceImage(){
  if(!activeInvoiceData)throw new Error('ইনভয়েস পাওয়া যায়নি।');
  if(typeof html2canvas!=='function')throw new Error('ইনভয়েস ছবি তৈরির লাইব্রেরি লোড হয়নি। ইন্টারনেট সংযোগ দিয়ে আবার চেষ্টা করুন।');
  const target=$('invoiceContent');
- const canvas=await html2canvas(target,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:Math.max(target.scrollWidth,800)});
+ const canvas=await html2canvas(target,{scale:4,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:Math.max(target.scrollWidth,800)});
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
  if(!blob)throw new Error('ইনভয়েস ছবি তৈরি করা যায়নি।');
  return blob;
@@ -745,7 +745,7 @@ $('invoiceShareBtn')?.addEventListener('click',async()=>{
    await navigator.share({title:'Invoice '+(s.invoice||''),text:msg,files:[file]});
   }else{
    const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-   alert('বর্ডারসহ ইনভয়েসের ছবি ডাউনলোড হয়েছে। WhatsApp খুলে Attach → Gallery/Photos থেকে ছবিটি নির্বাচন করে পাঠান। শুধু লেখাটি পাঠালে ইনভয়েসের ডিজাইন দেখা যাবে না।');
+   alert('উচ্চ রেজুলেশনের ইনভয়েস ছবি ডাউনলোড হয়েছে। এখন WhatsApp, Messenger, Facebook, ইমেইল বা অন্য যেকোনো প্ল্যাটফর্মে ছবি সংযুক্ত করে পাঠাতে পারবেন।');
   }
  }catch(err){if(err?.name!=='AbortError')alert(err?.message||'ইনভয়েস শেয়ার করা যায়নি। ছবি ডাউনলোড করে WhatsApp-এ যুক্ত করুন।')}
  finally{btn.disabled=false;btn.textContent=old}
