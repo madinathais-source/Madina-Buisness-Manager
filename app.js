@@ -725,44 +725,54 @@ function showInvoice(s){
  $('invoiceModal').classList.add('show');
 }
 
-async function createInvoiceImage(){
+async function createInvoiceCanvas(){
  if(!activeInvoiceData)throw new Error('ইনভয়েস পাওয়া যায়নি।');
  if(typeof html2canvas!=='function')throw new Error('ইনভয়েস ছবি তৈরির লাইব্রেরি লোড হয়নি। ইন্টারনেট সংযোগ দিয়ে আবার চেষ্টা করুন।');
- const target=$('invoiceContent');
- const clone=target.cloneNode(true);
- const invoice=clone.querySelector('.madina-invoice')||clone.firstElementChild||clone;
- const stage=document.createElement('div');
- stage.setAttribute('aria-hidden','true');
- stage.style.cssText='position:fixed;left:-20000px;top:0;width:1200px;max-width:none;background:#fff;z-index:-1;overflow:visible;';
- clone.style.cssText='display:block;width:1200px;max-width:none;min-width:1200px;margin:0;background:#fff;overflow:visible;';
- invoice.style.cssText+=';width:1200px;max-width:none;min-width:1200px;box-sizing:border-box;font-size:16px;padding:24px;border:3px solid #244d3b;border-radius:16px;background:#fff;color:#17251f;';
+ const target=$('invoiceContent'),clone=target.cloneNode(true),invoice=clone.querySelector('.madina-invoice')||clone.firstElementChild||clone;
+ const stage=document.createElement('div');stage.setAttribute('aria-hidden','true');
+ stage.style.cssText='position:fixed;left:-20000px;top:0;width:1600px;max-width:none;background:#fff;z-index:-1;overflow:visible;';
+ clone.style.cssText='display:block;width:1600px;max-width:none;min-width:1600px;margin:0;background:#fff;overflow:visible;';
+ invoice.style.cssText+=';width:1600px;max-width:none;min-width:1600px;box-sizing:border-box;font-size:19px;padding:30px;border:4px solid #244d3b;border-radius:18px;background:#fff;color:#17251f;';
  invoice.querySelectorAll('table').forEach(el=>{el.style.width='100%';el.style.tableLayout='auto';});
- invoice.querySelectorAll('th,td').forEach(el=>{el.style.fontSize='14px';el.style.padding='10px 8px';el.style.border='1.5px solid #667d70';});
- invoice.querySelectorAll('.inv-head h2').forEach(el=>el.style.fontSize='28px');
+ invoice.querySelectorAll('th,td').forEach(el=>{el.style.fontSize='17px';el.style.padding='13px 10px';el.style.border='2px solid #667d70';});
+ invoice.querySelectorAll('.inv-head h2').forEach(el=>el.style.fontSize='34px');
  stage.appendChild(clone);document.body.appendChild(stage);
  try{
-  const canvas=await html2canvas(invoice,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:1400,windowHeight:Math.max(invoice.scrollHeight,1000),scrollX:0,scrollY:0});
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
-  if(!blob)throw new Error('ইনভয়েস ছবি তৈরি করা যায়নি।');
-  return blob;
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const canvas=await html2canvas(invoice,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:1800,windowHeight:Math.max(invoice.scrollHeight,1200),scrollX:0,scrollY:0});
+  if(!canvas.width||!canvas.height)throw new Error('ইনভয়েসের ছবি তৈরি করা যায়নি।');
+  return canvas;
  }finally{stage.remove();}
 }
-$('invoiceShareBtn')?.addEventListener('click',async()=>{
- if(!activeInvoiceData)return;
- const s=activeInvoiceData,filename='Madina-Invoice-'+String(s.invoice||'invoice').replace(/[^a-z0-9-_]/gi,'-')+'.png';
- const btn=$('invoiceShareBtn'),old=btn.textContent;btn.disabled=true;btn.textContent='ইনভয়েস ছবি তৈরি হচ্ছে...';
- try{
-  const blob=await createInvoiceImage(),file=new File([blob],filename,{type:'image/png'});
-  const msg='মদিনা থাই অ্যালুমিনিয়াম এন্ড এস এস গ্যালারি | ইনভয়েস: '+(s.invoice||'')+' | কাস্টমার: '+(s.customerName||'—');
-  if(navigator.share&&navigator.canShare?.({files:[file]})){
-   await navigator.share({title:'Invoice '+(s.invoice||''),text:msg,files:[file]});
-  }else{
-   const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-   alert('উচ্চ রেজুলেশনের ইনভয়েস ছবি ডাউনলোড হয়েছে। এখন WhatsApp, Messenger, Facebook, ইমেইল বা অন্য যেকোনো প্ল্যাটফর্মে ছবি সংযুক্ত করে পাঠাতে পারবেন।');
-  }
- }catch(err){if(err?.name!=='AbortError')alert(err?.message||'ইনভয়েস শেয়ার করা যায়নি। ছবি ডাউনলোড করে WhatsApp-এ যুক্ত করুন।')}
- finally{btn.disabled=false;btn.textContent=old}
-});
+function invoiceFileName(ext){const s=activeInvoiceData||{};return 'Madina-Invoice-'+String(s.invoice||'invoice').replace(/[^a-z0-9-_]/gi,'-')+'.'+ext;}
+async function canvasToBlob(canvas,type){return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('ফাইল তৈরি করা যায়নি।')),type));}
+async function createInvoicePdf(canvas){
+ const JsPDF=window.jspdf?.jsPDF;if(!JsPDF)throw new Error('PDF লাইব্রেরি লোড হয়নি। ইন্টারনেট সংযোগ দিয়ে আবার চেষ্টা করুন।');
+ const pdf=new JsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+ const pageW=210,pageH=297,sliceH=Math.floor(canvas.width*pageH/pageW);
+ for(let y=0,page=0;y<canvas.height;y+=sliceH,page++){
+  const h=Math.min(sliceH,canvas.height-y),part=document.createElement('canvas');part.width=canvas.width;part.height=h;
+  const ctx=part.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,part.width,part.height);ctx.drawImage(canvas,0,y,canvas.width,h,0,0,canvas.width,h);
+  if(page)pdf.addPage('a4','portrait');
+  pdf.addImage(part.toDataURL('image/jpeg',0.96),'JPEG',0,0,pageW, h*pageW/canvas.width,undefined,'FAST');
+ }
+ return pdf.output('blob');
+}
+async function shareInvoiceFile(blob,filename,mime){
+ const file=new File([blob],filename,{type:mime}),s=activeInvoiceData||{},msg='মদিনা থাই অ্যালুমিনিয়াম এন্ড এস এস গ্যালারি | ইনভয়েস: '+(s.invoice||'')+' | কাস্টমার: '+(s.customerName||'—');
+ if(navigator.share&&navigator.canShare?.({files:[file]})){await navigator.share({title:'Invoice '+(s.invoice||''),text:msg,files:[file]});return}
+ const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ alert('ফাইলটি ডাউনলোড হয়েছে। এখন ফোনের Gallery/Files থেকে WhatsApp, Messenger, Facebook, Gmail বা অন্য অ্যাপে সংযুক্ত করে পাঠান।');
+}
+async function runInvoiceExport(kind){
+ const btn=$(kind==='pdf'?'invoicePdfBtn':'invoiceShareBtn');if(!activeInvoiceData)return;
+ const old=btn.textContent;btn.disabled=true;btn.textContent=kind==='pdf'?'PDF তৈরি হচ্ছে...':'উচ্চমানের ছবি তৈরি হচ্ছে...';
+ try{const canvas=await createInvoiceCanvas();const blob=kind==='pdf'?await createInvoicePdf(canvas):await canvasToBlob(canvas,'image/png');await shareInvoiceFile(blob,invoiceFileName(kind==='pdf'?'pdf':'png'),kind==='pdf'?'application/pdf':'image/png');}
+ catch(err){if(err?.name!=='AbortError')alert(err?.message||'ইনভয়েস ফাইল তৈরি বা শেয়ার করা যায়নি।');}
+ finally{btn.disabled=false;btn.textContent=old;}
+}
+$('invoiceShareBtn')?.addEventListener('click',()=>runInvoiceExport('png'));
+$('invoicePdfBtn')?.addEventListener('click',()=>runInvoiceExport('pdf'));
 $('invoiceCopyBtn')?.addEventListener('click',async()=>{if(!activeInvoiceData)return;const s=activeInvoiceData,items=Array.isArray(s.items)?s.items:[s];const msg=['Invoice: '+(s.invoice||''),'Date: '+(s.date||''),...items.map(x=>(x.productName||'Product')+' — '+x.qty+' '+(x.unit||'')+' — '+money(x.total??x.subtotal)),'Total: '+money(s.total),'Paid: '+money(s.paid),'Due: '+money(s.due)].join(String.fromCharCode(10));try{await navigator.clipboard.writeText(msg);alert('Invoice copied. You can send it later.')}catch{alert('Clipboard unavailable. Use Print / PDF.')}});
 
 function refreshLedgerJobs(){const cid=$('ledgerCustomer').value,c=db.customers.find(x=>x.id===cid);const norm=v=>String(v||'').replace(/\\D/g,'');const name=v=>String(v||'').trim().toLocaleLowerCase();const jobs=cid?db.jobs.filter(j=>j.customerId===cid||(c&&(!j.customerId&&((norm(j.phone)&&norm(c.phone)&&norm(j.phone)===norm(c.phone))||name(j.customer)===name(c.name))))):[];jobs.forEach(j=>{if(!j.customerId&&c)j.customerId=cid});$('ledgerJob').innerHTML='<option value="">'+(jobs.length?'কাজ নির্বাচন করুন':'এই কাস্টমারের কোনো কাজের অর্ডার নেই')+'</option>'+jobs.map(j=>`<option value="${j.id}">${esc(j.type||'কাজ')} • ${esc(j.date||'')} • বাকি ${money(Math.max(0,Number(j.total||0)-Number(j.paidTotal??j.advance??0)))}</option>`).join('');renderLedger()}$('ledgerCustomer').onchange=()=>{if(!$('ledgerPaymentEditId').value)refreshLedgerJobs();else refreshLedgerJobs()};function renderLedger(){const cid=$('ledgerCustomer').value,c=db.customers.find(x=>x.id===cid);if(!c){$('ledgerSummary').textContent='কাস্টমার নির্বাচন করলে হিসাব দেখা যাবে।';$('ledgerRows').innerHTML='';return}const jobs=db.jobs.filter(j=>j.customerId===cid),sales=db.sales.filter(s=>s.customerId===cid),jobTotal=jobs.reduce((a,j)=>a+Number(j.total||0),0),jobPaid=jobs.reduce((a,j)=>a+Number(j.paidTotal??j.advance??0),0),jobDue=jobs.reduce((a,j)=>a+Math.max(0,Number(j.total||0)-Number(j.paidTotal??j.advance??0)),0),saleDue=sales.reduce((a,s)=>a+Number(s.due||0),0);$('ledgerSummary').innerHTML=`<b>${esc(c.name)}</b> — কাজের মোট ${money(jobTotal)} • কাজের জমা ${money(jobPaid)} • কাজের বাকি ${money(jobDue)} • বিক্রয়ের বাকি ${money(saleDue)} • <b>সর্বমোট বাকি ${money(jobDue+saleDue)}</b>`;const rows=jobs.flatMap(j=>(j.payments||[]).map(p=>({id:p.id,jobId:j.id,date:p.date,job:j.type,detail:p.note||'কিস্তি জমা',amount:p.amount,balance:p.balanceAfter??''})));const invoiceGroups=[...new Map(sales.map(s=>[s.invoice||s.id,s])).values()].map(head=>({head,items:sales.filter(x=>(x.invoice||x.id)===(head.invoice||head.id))}));const saleRows=invoiceGroups.map(g=>{const s=g.head,total=g.items.reduce((n,x)=>n+Number(x.total||0),0),paid=g.items.reduce((n,x)=>n+Number(x.paid||0),0),due=g.items.reduce((n,x)=>n+Number(x.due||0),0),names=g.items.map(x=>x.productName).filter(Boolean).join(', ');return `<tr><td>${esc(s.date||'')}</td><td>${esc(names||'পণ্য')}<br><small>${esc(g.items.length+'টি পণ্য')}</small></td><td>${esc(s.invoice||'')}</td><td>${money(total)}<br><small>জমা ${money(paid)}</small></td><td>${money(due)}</td><td>${due>0?`<button type="button" class="secondary" data-collect-invoice="${esc(s.invoice||s.id)}">টাকা জমা</button> `:''}<button type="button" class="secondary" data-invoice="${s.id}">দেখুন</button></td></tr>`}).join('');const jobRows=rows.sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(p=>`<tr><td>${esc(p.date)}</td><td>${esc(p.job||'কাজ')}</td><td>${esc(p.detail)}</td><td>${money(p.amount)}</td><td>${p.balance===''?'—':money(p.balance)}</td><td><button type="button" class="secondary" data-edit-ledger-payment="${p.id}" data-job-id="${p.jobId}">এডিট</button> <button type="button" class="danger" data-remove-ledger-payment="${p.id}" data-job-id="${p.jobId}">বাদ</button></td></tr>`).join('');$('ledgerRows').innerHTML=saleRows+jobRows||'<tr><td colspan="6" class="empty">এখনো কোনো পণ্য বিক্রয় বা জমার হিসাব নেই।</td></tr>'}function recalcJobPaymentBalances(j){const payments=Array.isArray(j.payments)?j.payments:[],paidNow=payments.reduce((sum,p)=>sum+Number(p.amount||0),0),opening=Math.max(0,Number(j.paidTotal??j.advance??0)-paidNow);let running=opening;payments.forEach(p=>{running+=Number(p.amount||0);p.balanceAfter=Math.max(0,Number(j.total||0)-running)});j.paidTotal=running;j.balance=Math.max(0,Number(j.total||0)-running);j.advance=running}function resetLedgerPaymentForm(){ $('ledgerPaymentEditId').value='';$('ledgerAmount').value='';$('ledgerNote').value='';$('ledgerDate').value='';$('ledgerSave').textContent='টাকা জমা সংরক্ষণ';$('ledgerPaymentCancel').hidden=true}document.body.addEventListener('click',e=>{const collect=e.target.closest('[data-collect-invoice]');if(collect){collectInvoicePayment(collect.dataset.collectInvoice);return}const b=e.target.closest('[data-ledger-open]');if(b){resetLedgerPaymentForm();$('ledgerCustomer').value=b.dataset.ledgerOpen;$('ledgerCustomer').dispatchEvent(new Event('change'));$('ledgerAmount').focus();return}const edit=e.target.closest('[data-edit-ledger-payment]');if(edit){const j=db.jobs.find(x=>x.id===edit.dataset.jobId),p=j?.payments?.find(x=>x.id===edit.dataset.editLedgerPayment);if(!j||!p)return;$('ledgerJob').value=j.id;$('ledgerPaymentEditId').value=p.id;$('ledgerDate').value=p.date||'';$('ledgerAmount').value=p.amount;$('ledgerNote').value=p.note||'';$('ledgerSave').textContent='সংশোধন সংরক্ষণ';$('ledgerPaymentCancel').hidden=false;$('ledgerAmount').focus();return}const del=e.target.closest('[data-remove-ledger-payment]');if(del){const j=db.jobs.find(x=>x.id===del.dataset.jobId),p=j?.payments?.find(x=>x.id===del.dataset.removeLedgerPayment);if(!j||!p)return;if(!confirm('এই জমার হিসাবটি রিসাইকেল বিনে পাঠাবেন? পরে ফিরিয়ে আনতে পারবেন।'))return;const oldPaid=Number(j.paidTotal??j.advance??0),oldSum=j.payments.reduce((sum,x)=>sum+Number(x.amount||0),0);trashRecord('jobPayments',{jobId:j.id,payment:JSON.parse(JSON.stringify(p))});j.payments=j.payments.filter(x=>x.id!==p.id);const remainingSum=j.payments.reduce((sum,x)=>sum+Number(x.amount||0),0);j.paidTotal=Math.max(0,oldPaid-oldSum+remainingSum);recalcJobPaymentBalances(j);save();alert('জমার হিসাব বাদ দেওয়া হয়েছে।');return}});$('ledgerPaymentCancel').onclick=resetLedgerPaymentForm;$('ledgerSave').onclick=()=>{const j=db.jobs.find(x=>x.id===$('ledgerJob').value),amount=+$('ledgerAmount').value,editId=$('ledgerPaymentEditId').value;if(!j)return alert('আগে কাস্টমার ও কাজ নির্বাচন করুন।');if(!Number.isFinite(amount)||amount<=0)return alert('জমার পরিমাণ লিখুন।');j.payments=j.payments||[];if(editId){const p=j.payments.find(x=>x.id===editId);if(!p)return alert('সম্পাদনার জমাটি পাওয়া যায়নি।');const oldAmount=Number(p.amount||0),oldPaid=Number(j.paidTotal??j.advance??0),oldSum=j.payments.reduce((sum,x)=>sum+Number(x.amount||0),0),opening=Math.max(0,oldPaid-oldSum),otherPaid=oldPaid-oldAmount;if(otherPaid+amount>Number(j.total||0))return alert('নতুন জমার পরিমাণ দিলে মোট জমা কাজের মোট টাকার বেশি হবে।');p.amount=amount;p.date=$('ledgerDate').value||p.date||date();p.note=$('ledgerNote').value.trim();j.paidTotal=opening+j.payments.reduce((sum,x)=>sum+Number(x.amount||0),0);recalcJobPaymentBalances(j);save();resetLedgerPaymentForm();refreshLedgerJobs();alert('জমার হিসাব সংশোধন হয়েছে।');return}const paid=Number(j.paidTotal??j.advance??0),balance=Math.max(0,Number(j.total||0)-paid);if(amount>balance)return alert('জমার টাকা বাকি টাকার চেয়ে বেশি হতে পারবে না। বাকি '+money(balance));j.payments.push({id:id(),date:$('ledgerDate').value||date(),amount,note:$('ledgerNote').value.trim(),balanceAfter:Math.max(0,Number(j.total||0)-paid-amount)});j.paidTotal=paid+amount;recalcJobPaymentBalances(j);save();resetLedgerPaymentForm();refreshLedgerJobs();alert('টাকা জমা ও বাকি হিসাব আপডেট হয়েছে।')};
