@@ -1,9 +1,11 @@
-const CACHE_NAME='madina-manager-v71';
+const CACHE_NAME='madina-manager-v72';
 const CORE=['./','./index.html','./app.js?v=20261222-invoice-png-pdf-v15','./manifest.webmanifest','./icon.svg','./price-list-2026-03-15.json.gz.b64','./ss-pipe-purchase-prices-2026.json','./order.html'];
 const EXTERNAL=[
  'https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js',
  'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js',
- 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'
+ 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+ 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
+ 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
 ];
 self.addEventListener('install',event=>{event.waitUntil((async()=>{
  const cache=await caches.open(CACHE_NAME);
