@@ -729,10 +729,23 @@ async function createInvoiceImage(){
  if(!activeInvoiceData)throw new Error('ইনভয়েস পাওয়া যায়নি।');
  if(typeof html2canvas!=='function')throw new Error('ইনভয়েস ছবি তৈরির লাইব্রেরি লোড হয়নি। ইন্টারনেট সংযোগ দিয়ে আবার চেষ্টা করুন।');
  const target=$('invoiceContent');
- const canvas=await html2canvas(target,{scale:6,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:Math.max(target.scrollWidth,800)});
- const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
- if(!blob)throw new Error('ইনভয়েস ছবি তৈরি করা যায়নি।');
- return blob;
+ const clone=target.cloneNode(true);
+ const invoice=clone.querySelector('.madina-invoice')||clone.firstElementChild||clone;
+ const stage=document.createElement('div');
+ stage.setAttribute('aria-hidden','true');
+ stage.style.cssText='position:fixed;left:-20000px;top:0;width:1200px;max-width:none;background:#fff;z-index:-1;overflow:visible;';
+ clone.style.cssText='display:block;width:1200px;max-width:none;min-width:1200px;margin:0;background:#fff;overflow:visible;';
+ invoice.style.cssText+=';width:1200px;max-width:none;min-width:1200px;box-sizing:border-box;font-size:16px;padding:24px;border:3px solid #244d3b;border-radius:16px;background:#fff;color:#17251f;';
+ invoice.querySelectorAll('table').forEach(el=>{el.style.width='100%';el.style.tableLayout='auto';});
+ invoice.querySelectorAll('th,td').forEach(el=>{el.style.fontSize='14px';el.style.padding='10px 8px';el.style.border='1.5px solid #667d70';});
+ invoice.querySelectorAll('.inv-head h2').forEach(el=>el.style.fontSize='28px');
+ stage.appendChild(clone);document.body.appendChild(stage);
+ try{
+  const canvas=await html2canvas(invoice,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:1400,windowHeight:Math.max(invoice.scrollHeight,1000),scrollX:0,scrollY:0});
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  if(!blob)throw new Error('ইনভয়েস ছবি তৈরি করা যায়নি।');
+  return blob;
+ }finally{stage.remove();}
 }
 $('invoiceShareBtn')?.addEventListener('click',async()=>{
  if(!activeInvoiceData)return;
