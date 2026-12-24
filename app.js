@@ -732,7 +732,7 @@ $('saleForm').onsubmit=e=>{
   if(!p||qty<=0||m<=0)return alert('পণ্যের নাম, পরিমাণ ও ইউনিট পরীক্ষা করুন');
   const finishLabel=hasAluminiumFinishStock(p)?(p.priceLabels[Number($('salePriceFinish').value)]||''):'';
   if(hasAluminiumFinishStock(p)&&!finishLabel)return alert('বিক্রয়ের ফিনিশ নির্বাচন করুন');
-  lines.push({productId:p.id,companyId:p.companyId,productName:productLabel(p),finishLabel,stockSize:p.length||p.size||'',stockThickness:p.thickness||'',qty,unit:unit==='base'?p.unit:unit==='feet'?'Feet':unit,baseQty:qty*m,price:+$('salePrice').value,subtotal:qty*(+$('salePrice').value),discountPercent:Math.min(100,Math.max(0,Number($('saleItemDiscount').value||0))),costTotal:qty*m*Number(p.cost||0)});
+  lines.push({productId:p.id,companyId:p.companyId,productName:p.isAdhocInvoiceProduct?p.name:productLabel(p),finishLabel,stockSize:p.length||p.size||'',stockThickness:p.thickness||'',qty,unit:unit==='base'?p.unit:unit==='feet'?'Feet':unit,baseQty:qty*m,price:+$('salePrice').value,subtotal:qty*(+$('salePrice').value),discountPercent:Math.min(100,Math.max(0,Number($('saleItemDiscount').value||0))),costTotal:qty*m*Number(p.cost||0)});
  }
  const overallDiscountPercent=Math.min(100,Math.max(0,Number($('saleDiscount').value||0))),subtotal=lines.reduce((n,x)=>n+Number(x.subtotal||0),0),itemDiscountTotal=lines.reduce((n,x)=>n+Number(x.subtotal||0)*Math.min(100,Math.max(0,Number(x.discountPercent||0)))/100,0),afterItems=subtotal-itemDiscountTotal,overallDiscountAmount=afterItems*overallDiscountPercent/100,discountAmount=itemDiscountTotal+overallDiscountAmount,total=subtotal-discountAmount,paid=+$('salePaid').value;
  if(paid>total)return alert('জমার টাকা মোটের চেয়ে বেশি');
