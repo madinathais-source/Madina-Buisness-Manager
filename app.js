@@ -726,9 +726,10 @@ $('saleForm').onsubmit=e=>{
  if(saleCart.length&&$('saleProduct').value)return alert('বর্তমান নির্বাচিত পণ্যটি আগে “ইনভয়েসে পণ্য যোগ করুন” চাপুন।');
  const lines=saleCart.slice();
  if(!lines.length){
-  const p=db.products.find(x=>x.id===$('saleProduct').value&&productBelongsToCompany(x,$('saleCompany').value));
-  const qty=+$('saleQty').value,unit=$('saleUnit').value,length=productLengthFeet(p),m=unit==='box'?p?.box:unit==='bundle'?p?.bundle:unit==='feet'?(p?.unit==='Piece'&&length>0?1/length:0):1;
-  if(!p||qty<=0||m<=0)return alert('পণ্য/পরিমাণ/ইউনিট পরীক্ষা করুন');
+  let p=db.products.find(x=>x.id===$('saleProduct').value&&productBelongsToCompany(x,$('saleCompany').value));
+  const qty=+$('saleQty').value,unit=$('saleUnit').value;if(!p){const typed=parseSaleSearchQuantity($('saleProductSearch').value).query.trim();if(typed)p=createAdhocInvoiceProduct(typed,$('saleCompany').value,unit==='feet'?'Feet':unit==='box'?'Box':unit==='bundle'?'Bundle':'Piece')}
+  const length=productLengthFeet(p),m=unit==='box'?p?.box:unit==='bundle'?p?.bundle:unit==='feet'?(p?.unit==='Piece'&&length>0?1/length:p?.unit==='Feet'?1:0):1;
+  if(!p||qty<=0||m<=0)return alert('পণ্যের নাম, পরিমাণ ও ইউনিট পরীক্ষা করুন');
   const finishLabel=hasAluminiumFinishStock(p)?(p.priceLabels[Number($('salePriceFinish').value)]||''):'';
   if(hasAluminiumFinishStock(p)&&!finishLabel)return alert('বিক্রয়ের ফিনিশ নির্বাচন করুন');
   lines.push({productId:p.id,companyId:p.companyId,productName:productLabel(p),finishLabel,stockSize:p.length||p.size||'',stockThickness:p.thickness||'',qty,unit:unit==='base'?p.unit:unit==='feet'?'Feet':unit,baseQty:qty*m,price:+$('salePrice').value,subtotal:qty*(+$('salePrice').value),discountPercent:Math.min(100,Math.max(0,Number($('saleItemDiscount').value||0))),costTotal:qty*m*Number(p.cost||0)});
