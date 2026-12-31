@@ -873,9 +873,14 @@ async function runInvoiceExport(kind){
  catch(err){if(err?.name!=='AbortError')alert(err?.message||'ইনভয়েস ফাইল তৈরি বা শেয়ার করা যায়নি।');}
  finally{btn.disabled=false;btn.textContent=old;}
 }
-$('invoiceEditBtn')?.addEventListener('click',()=>showInvoiceEditor(activeInvoiceData));
-$('invoiceSaveEditsBtn')?.addEventListener('click',()=>{try{saveInvoiceEdits()}catch(err){alert(err.message||'সংশোধন সংরক্ষণ হয়নি।')}});
-$('invoiceCancelEditBtn')?.addEventListener('click',()=>{if(activeInvoiceData)showInvoice(activeInvoiceData);$('invoiceEditBtn').style.display='inline-block';$('invoiceSaveEditsBtn').style.display='none';$('invoiceCancelEditBtn').style.display='none';});
+document.addEventListener('click',function(e){
+ const edit=e.target.closest('#invoiceEditBtn');
+ if(edit){e.preventDefault();if(!activeInvoiceData){alert('আগে একটি বিক্রয় ইনভয়েস খুলুন।');return;}try{showInvoiceEditor(activeInvoiceData)}catch(err){alert(err?.message||'ইনভয়েস সম্পাদনা চালু হয়নি।')}return;}
+ const save=e.target.closest('#invoiceSaveEditsBtn');
+ if(save){e.preventDefault();try{saveInvoiceEdits()}catch(err){alert(err?.message||'সংশোধন সংরক্ষণ হয়নি।')}return;}
+ const cancel=e.target.closest('#invoiceCancelEditBtn');
+ if(cancel){e.preventDefault();if(activeInvoiceData)showInvoice(activeInvoiceData);return;}
+},true);
 $('invoiceShareBtn')?.addEventListener('click',()=>runInvoiceExport('png'));
 $('invoicePdfBtn')?.addEventListener('click',()=>runInvoiceExport('pdf'));
 $('invoiceCopyBtn')?.addEventListener('click',async()=>{if(!activeInvoiceData)return;const s=activeInvoiceData,items=Array.isArray(s.items)?s.items:[s];const msg=['Invoice: '+(s.invoice||''),'Date: '+(s.date||''),...items.map(x=>(x.productName||'Product')+' — '+x.qty+' '+(x.unit||'')+' — '+money(x.total??x.subtotal)),'Total: '+money(s.total),'Paid: '+money(s.paid),'Due: '+money(s.due)].join(String.fromCharCode(10));try{await navigator.clipboard.writeText(msg);alert('Invoice copied. You can send it later.')}catch{alert('Clipboard unavailable. Use Print / PDF.')}});
