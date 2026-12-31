@@ -917,6 +917,7 @@ function buildCustomerLedgerReport(){
  const generalPaid=(c.generalPayments||[]).reduce((n,p)=>n+Number(p.amount||0),0),ledgerCharges=(c.ledgerCharges||[]).reduce((n,p)=>n+Number(p.amount||0),0);
  const due=opening+jobDue+saleDue+ledgerCharges-generalPaid,rows=[];
  const groups=[...new Map(sales.map(s=>[s.invoice||s.id,s])).values()].map(head=>({head,items:sales.filter(x=>(x.invoice||x.id)===(head.invoice||head.id))}));
+ if(Number(c.openingDue||0)>0)rows.push({date:c.createdAt||'',type:'শুরুর আগের বকেয়া',detail:'কাস্টমার সংরক্ষণের সময় যোগ করা পূর্বের পাওনা',total:Number(c.openingDue||0),paid:0,due:Number(c.openingDue||0)});
  groups.forEach(g=>{const h=g.head;g.items.forEach((x,i)=>rows.push({date:x.date||h.date||'',type:'বিক্রয়',detail:(h.invoice||h.id||'')+' • '+(x.productName||'পণ্য')+(x.thickness?' • '+x.thickness:'')+(x.qty?' • '+x.qty+' '+(x.unit||''):''),total:i===0?g.items.reduce((n,v)=>n+Number(v.total||0),0):0,paid:i===0?g.items.reduce((n,v)=>n+Number(v.paid||0),0):0,due:i===0?g.items.reduce((n,v)=>n+Number(v.due||0),0):0}));});
  jobs.forEach(j=>rows.push({date:j.date||'',type:'কাজের অর্ডার',detail:(j.type||'কাজ')+(j.measure?' • '+j.measure:'')+(j.material?' • '+j.material:''),total:Number(j.total||0),paid:Number(j.paidTotal??j.advance??0),due:Math.max(0,Number(j.total||0)-Number(j.paidTotal??j.advance??0))}));
  (c.openingDuePayments||[]).forEach(p=>rows.push({date:p.date||'',type:'আগের বকেয়া আদায়',detail:p.note||'আগের বকেয়া আদায়',total:0,paid:Number(p.amount||0),due:0}));
