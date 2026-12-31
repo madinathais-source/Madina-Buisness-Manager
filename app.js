@@ -777,6 +777,42 @@ $('saleForm').onsubmit=e=>{
  saleCart=[];renderSaleCart();e.target.reset();$('saleQty').value=1;e.target.querySelector('button[type=submit]').textContent='বিক্রয় সম্পন্ন ও ইনভয়েস';calcTotal();
 };
 function printJobSlip(j){if(!j)return;const w=window.open('','_blank','width=800,height=900');if(!w){alert('প্রিন্ট স্লিপ খুলতে পপ-আপ অনুমতি দিন');return}const bal=j.balance??(j.total-j.advance);w.document.write(`<!doctype html><html lang="bn"><meta charset="utf-8"><title>কাজের স্লিপ</title><style>body{font:15px system-ui;padding:24px;color:#17251c}h2{text-align:center;margin-bottom:4px}.muted{color:#64746a}.line{border-bottom:1px solid #bbb;padding:10px 0}.amount{font-size:18px;font-weight:bold}@media print{button{display:none}}</style><h2>${esc(db.settings.name||'মদিনা থাই অ্যালুমিনিয়াম এন্ড এস এস গ্যালারি')}</h2><p style="text-align:center">${esc(db.settings.address||'')} ${esc(db.settings.phone||'')}</p><hr><h3>কাজের অর্ডার স্লিপ</h3><div class="line">তারিখ: ${esc(j.date||'')}　অবস্থা: ${esc(j.status||'')}</div><div class="line">কাস্টমার: <b>${esc(j.customer)}</b><br>মোবাইল: ${esc(j.phone||'')}<br>কাজের ঠিকানা: ${esc(j.address||'')}</div><div class="line">কাজের ধরন: ${esc(j.type||'')}<br>মাপ: ${esc(j.measure||'')}<br>মালামাল/বিবরণ: ${esc(j.material||'')}</div><div class="line amount">মোট: ${money(j.total)}　অগ্রিম: ${money(j.advance)}　বাকি: ${money(bal)}</div><p style="margin-top:55px">কাস্টমারের স্বাক্ষর: __________________　কর্তৃপক্ষ: __________________</p><button onclick="window.print()">প্রিন্ট করুন</button></html>`);w.document.close();w.focus()}
+function showInvoiceEditor(s){
+ const items=Array.isArray(s.items)?s.items:[s];
+ $('invoiceContent').innerHTML='<div class="card" style="padding:12px"><h4>ইনভয়েসের পণ্য সম্পাদনা</h4><p class="small muted">এখানে নাম, ইউনিট, পরিমাণ, একক দর ও ছাড় পরিবর্তন করা যাবে। এই সম্পাদনা পণ্যের মূল প্রাইসলিস্ট বা স্টক পরিবর্তন করবে না।</p><div class="tablewrap"><table><thead><tr><th>পণ্যের নাম</th><th>ইউনিট</th><th>পরিমাণ</th><th>একক দর</th><th>ছাড় %</th></tr></thead><tbody>'+items.map((x,i)=>'<tr><td><input data-inv-edit="name" data-i="'+i+'" value="'+esc(x.productName||'')+'" style="min-width:150px;width:100%"></td><td><input data-inv-edit="unit" data-i="'+i+'" value="'+esc(x.unit||'Piece')+'" style="width:85px"></td><td><input data-inv-edit="qty" data-i="'+i+'" type="number" min="0.001" step="0.001" value="'+Number(x.qty||0)+'" style="width:85px"></td><td><input data-inv-edit="price" data-i="'+i+'" type="number" min="0" step="0.01" value="'+(Number(x.qty)?Number(x.subtotal??x.total??0)/Number(x.qty):Number(x.price||0))+'" style="width:95px"></td><td><input data-inv-edit="discount" data-i="'+i+'" type="number" min="0" max="100" step="0.01" value="'+Number(x.discountPercent||0)+'" style="width:75px"></td></tr>').join('')+'</tbody></table></div><label style="display:block;margin-top:12px">ইনভয়েসের অতিরিক্ত ছাড় (%)</label><input id="invEditOverallDiscount" type="number" min="0" max="100" step="0.01" value="'+Number(s.discountPercent||0)+'" style="max-width:140px"></div>';
+ $('invoiceEditBtn').style.display='none';$('invoiceSaveEditsBtn').style.display='inline-block';$('invoiceCancelEditBtn').style.display='inline-block';
+}
+function saveInvoiceEdits(){
+ const s=activeInvoiceData;if(!s)return;
+ const items=(Array.isArray(s.items)?s.items:[s]).map((x,i)=>{
+  const get=k=>$('invoiceContent').querySelector('[data-inv-edit="'+k+'"][data-i="'+i+'"]')?.value;
+  const name=String(get('name')||'').trim(),unit=String(get('unit')||'').trim(),qty=Number(get('qty')),price=Number(get('price')),discount=Math.min(100,Math.max(0,Number(get('discount'))));
+  if(!name||!unit||!Number.isFinite(qty)||qty<=0||!Number.isFinite(price)||price<0||!Number.isFinite(discount))throw new Error('প্রতিটি পণ্যের নাম, ইউনিট, পরিমাণ, দর ও ছাড় সঠিকভাবে দিন।');
+  const subtotal=qty*price;return {...x,productName:name,unit,qty,price,subtotal,discountPercent:discount};
+ });
+ const overall=Math.min(100,Math.max(0,Number($('invEditOverallDiscount')?.value||0)));
+ const subtotal=items.reduce((n,x)=>n+Number(x.subtotal||0),0);
+ const itemOff=items.reduce((n,x)=>n+Number(x.subtotal||0)*Number(x.discountPercent||0)/100,0);
+ const afterItems=subtotal-itemOff,overallOff=afterItems*overall/100,discountAmount=itemOff+overallOff,total=subtotal-discountAmount;
+ const oldPaid=Number(s.paid||0),paid=Math.min(oldPaid,total),due=total-paid;
+ let remainingPaid=paid;
+ items.forEach((x,i)=>{
+  const itemOffAmount=Number(x.subtotal||0)*Number(x.discountPercent||0)/100;
+  const afterItem=Number(x.subtotal||0)-itemOffAmount;
+  const share=afterItems?overallOff*(afterItem/afterItems):0;
+  const lineDiscount=itemOffAmount+share,lineTotal=Number(x.subtotal||0)-lineDiscount;
+  const linePaid=i===items.length-1?remainingPaid:(total?paid*(lineTotal/total):0);remainingPaid-=linePaid;
+  Object.assign(x,{overallDiscountPercent:overall,discountAmount:lineDiscount,total:lineTotal,paid:linePaid,due:lineTotal-linePaid});
+ });
+ const invoiceNo=s.invoice||items[0]?.invoice;
+ const stored=db.sales.filter(x=>(x.invoice||x.id)===invoiceNo);
+ if(stored.length!==items.length)throw new Error('ইনভয়েসের সব পণ্য রেকর্ড মেলেনি। কোনো পরিবর্তন সংরক্ষণ করা হয়নি।');
+ items.forEach((x,i)=>{const rec=stored.find(v=>v.id===x.id)||stored[i];Object.assign(rec,{productName:x.productName,unit:x.unit,qty:x.qty,price:x.price,subtotal:x.subtotal,discountPercent:x.discountPercent,overallDiscountPercent:overall,discountAmount:x.discountAmount,total:x.total,paid:x.paid,due:x.due});});
+ const updated={...s,items,subtotal,discountPercent:overall,discountAmount,total,paid,due};
+ activeInvoiceData=updated;persistSaleQuietly();showInvoice(updated);
+ $('invoiceEditBtn').style.display='inline-block';$('invoiceSaveEditsBtn').style.display='none';$('invoiceCancelEditBtn').style.display='none';
+ alert('ইনভয়েস সংশোধন সংরক্ষণ হয়েছে। স্টক পরিবর্তন করা হয়নি।');
+}
 function showInvoice(s){
  if(!s)return;activeInvoiceData=s;
  document.body.classList.remove('print-a4','print-thermal80','print-thermal58');document.body.classList.add('print-'+$('invoiceSize').value);
@@ -836,6 +872,9 @@ async function runInvoiceExport(kind){
  catch(err){if(err?.name!=='AbortError')alert(err?.message||'ইনভয়েস ফাইল তৈরি বা শেয়ার করা যায়নি।');}
  finally{btn.disabled=false;btn.textContent=old;}
 }
+$('invoiceEditBtn')?.addEventListener('click',()=>showInvoiceEditor(activeInvoiceData));
+$('invoiceSaveEditsBtn')?.addEventListener('click',()=>{try{saveInvoiceEdits()}catch(err){alert(err.message||'সংশোধন সংরক্ষণ হয়নি।')}});
+$('invoiceCancelEditBtn')?.addEventListener('click',()=>{if(activeInvoiceData)showInvoice(activeInvoiceData);$('invoiceEditBtn').style.display='inline-block';$('invoiceSaveEditsBtn').style.display='none';$('invoiceCancelEditBtn').style.display='none';});
 $('invoiceShareBtn')?.addEventListener('click',()=>runInvoiceExport('png'));
 $('invoicePdfBtn')?.addEventListener('click',()=>runInvoiceExport('pdf'));
 $('invoiceCopyBtn')?.addEventListener('click',async()=>{if(!activeInvoiceData)return;const s=activeInvoiceData,items=Array.isArray(s.items)?s.items:[s];const msg=['Invoice: '+(s.invoice||''),'Date: '+(s.date||''),...items.map(x=>(x.productName||'Product')+' — '+x.qty+' '+(x.unit||'')+' — '+money(x.total??x.subtotal)),'Total: '+money(s.total),'Paid: '+money(s.paid),'Due: '+money(s.due)].join(String.fromCharCode(10));try{await navigator.clipboard.writeText(msg);alert('Invoice copied. You can send it later.')}catch{alert('Clipboard unavailable. Use Print / PDF.')}});
