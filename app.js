@@ -808,7 +808,7 @@ function saveInvoiceEdits(){
  const invoiceNo=s.invoice||items[0]?.invoice;
  const stored=db.sales.filter(x=>(x.invoice||x.id)===invoiceNo);
  if(stored.length!==items.length)throw new Error('ইনভয়েসের সব পণ্য রেকর্ড মেলেনি। কোনো পরিবর্তন সংরক্ষণ করা হয়নি।');
- items.forEach((x,i)=>{const rec=stored.find(v=>v.id===x.id)||stored[i];Object.assign(rec,{productName:x.productName,unit:x.unit,qty:x.qty,price:x.price,subtotal:x.subtotal,discountPercent:x.discountPercent,overallDiscountPercent:overall,discountAmount:x.discountAmount,total:x.total,paid:x.paid,due:x.due});});
+ items.forEach((x,i)=>{const rec=stored.find(v=>v.id===x.id)||stored[i];Object.assign(rec,{productName:x.productName,invoiceNote:x.invoiceNote||'',unit:x.unit,qty:x.qty,price:x.price,subtotal:x.subtotal,discountPercent:x.discountPercent,overallDiscountPercent:overall,discountAmount:x.discountAmount,total:x.total,paid:x.paid,due:x.due});});
  const updated={...s,items,subtotal,discountPercent:overall,discountAmount,total,paid,due};
  activeInvoiceData=updated;persistSaleQuietly();showInvoice(updated);
  $('invoiceEditBtn').style.display='inline-block';$('invoiceSaveEditsBtn').style.display='none';$('invoiceCancelEditBtn').style.display='none';
